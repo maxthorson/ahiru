@@ -1,52 +1,62 @@
-# Ahiru v0.1
+# Ahiru v0.2 (native Mac app)
 
-A local-first study partner. Capture the moments that lose you (or hook you) in class, get a short review afterward that's grounded in what the professor actually said, and get unstuck with **reframes**: when something doesn't click, Ahiru changes *how you can think about it* rather than repeating itself louder.
+A local-first study partner for your Mac, built in SwiftUI. Capture the moments that lose you (or hook you) in class, get a short review afterward that's grounded in what the professor actually said, and get unstuck with **reframes**: when something doesn't click, Ahiru changes *how you can think about it* rather than repeating itself louder.
 
 ## Run it
 
-You need **Node 22.5+** and **[Ollama](https://ollama.com)** with a chat model. On a 48 GB M-series Mac, `qwen3.6` works well (you already have it).
+You need:
+- **Xcode** (this Mac has `Xcode-beta.app`).
+- **[Ollama](https://ollama.com)** running a chat model. `qwen3.6` is already installed on this Mac.
 
 ```bash
-ollama serve            # or just open the Ollama app
+ollama serve
 ```
+
+Then either open `Ahiru.xcodeproj` in Xcode and press **⌘R**, or build and launch from the terminal:
 
 ```bash
-cd ~/Projects/ahiru && npm start
+cd ~/Projects/ahiru && scripts/run.sh
 ```
 
-Open **http://localhost:4747**. No `npm install` is needed for local mode. Your data goes to `~/Ahiru/`. Set `AHIRU_DATA=/some/folder` to put it elsewhere.
+Your data goes in `~/Ahiru/`. To test with a throwaway folder instead, launch with `open --env AHIRU_DATA=/some/folder build/Build/Products/Debug/Ahiru.app`.
 
-To use Claude instead of a local model (see "Cloud mode" below), run `npm install` once first.
+> `xcode-select` on this Mac points at the Command Line Tools, so `scripts/run.sh` uses Xcode-beta through `DEVELOPER_DIR`. Building inside Xcode itself needs nothing extra.
 
 ## Try it in 5 minutes
 
-1. **Home → Try the sample lecture.** This is a *simulated* lecture on series circuits (see "What's simulated"). It comes with notes and three marked moments, as if a student had captured them in class.
-2. **Make my review.** Ahiru reads the transcript, notes, and marks with your local model (about 15 s on your Mac). Every quote labeled *From the lecture* has been checked word-for-word against the transcript in code. *Ahiru's summary* and *Ahiru inferred* mark Ahiru's own words.
-3. **Study this** on the first marked moment. Answer honestly. Then press **That didn't click** (or <kbd>⌥D</kbd>) and see the angle change. Expand "New angle" to see what Ahiru thinks you believe and why it picked that approach.
-4. Say "makes sense" and watch the **This session** panel: that counts as *said it made sense*, not as solving anything. Solve the fresh problem Ahiru gives you, and it will offer to remember what helped (**What helps me**).
-5. **Your own material:** Home → *Import a transcript* (.vtt/.srt/timestamped/plain text), or *Class starting?* → take notes and mark moments live with <kbd>⌃1</kbd> (lost me) and <kbd>⌃2</kbd> (question / rabbit hole). Or skip classes entirely: type your homework into *Stuck on something?*
+1. **Try the sample lecture** (Home). It's a *simulated* lecture on series circuits; see "What's simulated" below. It comes with notes and three marked moments, as if a student had captured them in class.
+2. **Make my review.** Ahiru reads the transcript, notes, and marks with your local model (about 15–30 s). Every quote labeled **From the lecture** was found word for word in the transcript by code. **Ahiru's summary** and **Ahiru inferred** mark Ahiru's own words.
+3. **Study this** on a marked moment. Answer honestly. Then press **That didn't click** (**⌘D**) and see the angle change. Expand **New angle** to see what Ahiru thinks you believe and why it picked that approach.
+4. Say "makes sense" and watch the **This session** panel: that counts as *said it made sense*, not as solving anything. Solve the fresh problem Ahiru gives you, and it offers to remember what helped (**What helps me**).
+5. **Your own material:**
+   - **In class:** *Class starting?* lets you take notes and mark moments live with **⌃1** (lost me) and **⌃2** (question / rabbit hole).
+   - **Afterward:** *Import a file…* / *Paste a transcript…* (.vtt, .srt, timestamped text, or plain text).
+   - **Homework:** skip classes entirely and type the problem into *Stuck on something?*
 
-## What's in v0.1
+## What's in it
 
 | Area | What works |
 |---|---|
-| In class | Clock, your own notes (autosaved), one-keystroke marks with an optional few-word note, optional audio recording with a red bar that's always visible and a one-click stop. Audio uploads every 5 s, so a crash loses seconds. |
-| After class | Attach a transcript (or transcribe the recording locally, see below). A 3-minute review: key ideas with verified quotes and jump-to-time, each marked moment shown next to what the professor was saying, a first step for each, and one connection labeled as Ahiru's inference. |
-| Studying | Starts from a mark, a key idea, a saved question, or plain homework. Reframes are **enforced in code**: after "didn't click", a plan that reuses a failed approach is discarded before you see it and regenerated. After two failed explanations, Ahiru offers a prerequisite (as a side trip), a break (your place is saved), or a drafted TA question. Rabbit holes open as side trips with **Return to where you were**. |
-| Evidence | "Makes sense" → *said it made sense*. A correct answer only counts as *solved on your own* if Ahiru's previous message actually posed a fresh problem. The server checks this rather than trusting the model. |
-| Memory | Proposed only after a fresh independent solve, and saved only when you click. You can edit, turn off, or delete each one, or add your own. Only memories that are switched on go into the prompt. |
-| Provenance | Lecture citations in chat open the exact transcript text. Citations to segments that don't exist are stripped. Every message shows which model wrote it and whether it ran locally or in the cloud. |
-| Control | Everything is plain JSON and audio files in `~/Ahiru`. Delete a recording or a whole class from its page. The server only listens on 127.0.0.1 and rejects requests from other origins. |
+| In class | Big clock and your own notes (autosaved). One-keystroke marks (⌃1 / ⌃2) with an optional few-word note: typing goes straight into the note, and Return or Esc puts you back in your notes. Optional recording with a red ● menu-bar item and a toolbar Stop button that stay visible from any app. macOS also shows its own mic indicator. |
+| After class | Transcribe the recording on this Mac (whisper.cpp, about 1.5 s per 30 s of audio), or attach a transcript. The review has key ideas with verified quotes, each marked moment beside what the professor was saying then plus a first step, and one connection labeled as Ahiru's inference. Click a time to jump in the transcript and play the audio from there. |
+| Studying | Starts from a mark, a key idea, a saved question, or plain homework. **Reframes are enforced in code**: after "didn't click", a plan that reuses a failed approach is thrown out before you see it and regenerated. After two misses, Ahiru offers a prerequisite (opened as a side trip), a break (your place is saved), or a drafted TA question. Rabbit holes open as side trips with **← Return to where you were**. |
+| Evidence | "Makes sense" counts as *said it made sense*. An answer only counts as *solved on your own* if Ahiru's previous message actually posed a fresh problem; the code checks this instead of trusting the model. |
+| Memory | Offered only after you solve a fresh problem on your own, and saved only when you click. Edit, turn off, or delete any memory, or add your own. Only memories that are switched on go into the prompt. |
+| Provenance | Lecture citations in chat open the exact transcript text. Citations to segments that don't exist are removed. Every message shows which model wrote it. |
+| Control | Everything is plain JSON plus audio in `~/Ahiru` (Settings → Show in Finder). You can delete a recording or a whole class from its page. Nothing leaves your Mac. |
 
 ## What's simulated or not built yet
 
 - **Simulated:** the sample lecture transcript was written for the demo. It isn't a real professor or recording. Its notes and marks are pre-filled. The app labels it as a sample. Everything Ahiru generates *from* it is real output from your model.
-- **Not built yet:** web research with checked sources (questions are saved to a research queue, and the UI says so), transcription without whisper installed, iPad recording, meetings.
-- **Untested:** cloud mode. I had no API key to test with, so the code path compiles against the official SDK but hasn't made a real request.
+- **Not built yet:**
+  - **Research:** web research with checked, linked sources. Questions are saved to a research queue, and the app says so.
+  - **Cloud models:** Claude in the cloud with your own API key, which would always be an explicit opt-in. The earlier web version had this, but it was never tested, so I didn't port it.
+  - **Other platforms:** the iPad app and meetings.
+- **Not tested on real hardware yet:** recording from your actual microphone. The recording code is standard AVFoundation, and transcription was tested with a CAF file in the exact format the app records. The first time you press **Record audio**, macOS will ask for microphone permission.
 
-## Turn on local transcription (optional, free, private)
+## Turn on local transcription
 
-Recordings are saved either way. To turn them into transcripts on your Mac:
+It's already set up on this Mac: `brew install whisper-cpp`, plus the model at `~/Ahiru/models/ggml-large-v3-turbo.bin`. On another Mac:
 
 ```bash
 brew install whisper-cpp
@@ -56,41 +66,48 @@ brew install whisper-cpp
 mkdir -p ~/Ahiru/models && curl -L -o ~/Ahiru/models/ggml-large-v3-turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin
 ```
 
-That model is about 1.6 GB. Restart Ahiru, and a class with a recording shows **Transcribe my recording on this Mac**. Timestamps are aligned to the class clock, so your marks line up.
-
-## Cloud mode (optional)
-
-Settings → *Claude, in the cloud*. You need your own Anthropic API key, and you have to check a box confirming what gets sent. While it's on, transcripts, notes, marks, messages, and memories go to Anthropic, billed to your key. The nav pill turns amber, and each message is labeled "cloud". Requests enable Anthropic's server-side refusal fallback (`fallbacks: "default"`), so a falsely flagged study question gets retried on another model rather than failing. Model and price options are in Settings. Using an existing *subscription* (not an API key) isn't supported, because providers don't officially allow third-party apps to use it.
-
 ## How it's built
 
-No framework and no build step. Each file has one job and a header comment explaining it.
-
 ```
-server/
-  index.js       HTTP server + routes (one file, tiny router)
-  store.js       JSON-file storage in ~/Ahiru
-  transcript.js  VTT/SRT/timestamped/plain parsing; quote verification
-  llm.js         Ollama (local, default) and Anthropic (cloud, opt-in)
-  review.js      after-class review + provenance checks
-  tutor.js       tutor prompt, reframe/escalation policy, evidence, memory proposals
-  transcribe.js  whisper.cpp integration
-  sample/        the simulated demo lecture
-public/
-  index.html, app.css
-  js/app.js      router, recording bar, status pill
-  js/ui.js       escaping templates, markdown, fetch helper
-  js/recorder.js chunked MediaRecorder upload
-  js/views/*.js  one file per screen
-test/            node --test (npm test)
+Ahiru.xcodeproj        the app project (Ahiru/ is a synchronized folder: add files, no project edits)
+Ahiru/                 SwiftUI app
+  AhiruApp.swift       windows, Go menu (⌘1/⌘2/⌘3), recording menu-bar item, Settings (⌘,)
+  AppModel.swift       app state and every action the screens take
+  Recorder.swift       AVFoundation recording (AAC in CAF, 16 kHz mono)
+  Views/               one file per screen + shared components
+AhiruCore/             Swift package: everything that isn't UI (shared with a future iPad app)
+  Models.swift         the JSON files on disk
+  Store.swift          reads/writes ~/Ahiru atomically
+  Transcript.swift     VTT/SRT/timestamped/plain parsing; verbatim-quote checks
+  LLM.swift            Ollama client (streaming; JSON with a strict retry)
+  Review.swift         after-class review + provenance checks
+  Tutor.swift          tutor prompt, reframe/escalation rules, evidence, memory proposals, one full turn
+  Transcriber.swift    whisper.cpp integration
+  Tests/               unit tests, plus opt-in tests against the real model
+Config/Info.plist      microphone usage text; allows talking to Ollama on 127.0.0.1
 ```
 
-**The tutor protocol.** The model writes a short `<plan>` JSON first: your state, your words, what it thinks you believe, the approach it's choosing, and why. Then it writes the message. The plan is never shown raw. The server uses it for policy (strikes, escalation, evidence, memory), and the UI shows a readable "New angle" note. The message streams to you. I chose this text protocol because with thinking turned off, this local model ignores JSON schemas. With thinking on, it follows them but takes 35–45 s per turn.
+Run the tests:
+
+```bash
+cd ~/Projects/ahiru/AhiruCore && DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer swift test
+```
+
+Also check the real model (needs Ollama running, about 30 s):
+
+```bash
+cd ~/Projects/ahiru/AhiruCore && AHIRU_LIVE=1 DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer swift test --filter LiveModelTests
+```
+
+**The tutor protocol.** The model first writes a short `<plan>` (your state, your words, what it thinks you believe, the approach it's choosing, and why), then its message. The plan feeds the rules in `Tutor.swift` (strikes, escalation, evidence, memory) and the "New angle" note you see. The app is unsandboxed because it runs whisper.cpp and ffmpeg from Homebrew and stores data in `~/Ahiru`.
 
 ## Keyboard
 
 | Where | Keys |
 |---|---|
-| Class | <kbd>⌃1</kbd> lost me · <kbd>⌃2</kbd> question/rabbit hole (⌥ works too) · <kbd>↵</kbd> save note · <kbd>Esc</kbd> skip |
-| Study | <kbd>↵</kbd> send · <kbd>⇧↵</kbd> newline · <kbd>⌥D</kbd> that didn't click |
-| Home | <kbd>⌘↵</kbd> start studying |
+| Anywhere | ⌘1 Home · ⌘2 Questions · ⌘3 What helps me · ⌘, Settings |
+| Class | ⌃1 lost me · ⌃2 question / rabbit hole · ↩ save note · esc skip |
+| Study | ↩ send · ⌥↩ new line · ⌘D that didn't click |
+| Home | ⌘↩ start studying |
+
+The earlier Node/web version (v0.1) is in git history at commit `7687747`.
