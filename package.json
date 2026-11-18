@@ -1,0 +1,18 @@
+{
+  "name": "ahiru",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A local-first study partner: capture lecture moments, review them, and get unstuck with reframes that actually change the picture.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test"
+  },
+  "optionalDependencies": {
+    "@anthropic-ai/sdk": "^1.10.0"
+  }
+}
