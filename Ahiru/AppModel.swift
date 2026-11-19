@@ -41,6 +41,8 @@ final class AppModel {
 
     func flash(_ text: String) {
         notice = text
+        // VoiceOver users don't see the toast, so say it.
+        AccessibilityNotification.Announcement(text).post()
         noticeTask?.cancel()
         noticeTask = Task { try? await Task.sleep(for: .seconds(2.5)); if !Task.isCancelled { notice = nil } }
     }

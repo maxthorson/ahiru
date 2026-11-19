@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         @Bindable var app = app
@@ -22,17 +23,17 @@ struct ContentView: View {
                 if app.thread(id) != nil { ThreadView(threadId: id).id(id) } else { ContentUnavailableView("Session not found", systemImage: "questionmark") }
             }
         }
-        .overlay(alignment: .bottom) {
+        .overlay(alignment: .top) {
+            // Top of the window: the bottom is where you type, and a toast shouldn't cover Send.
             if let n = app.notice {
                 Text(n)
                     .padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(.regularMaterial, in: Capsule())
-                    .shadow(radius: 4)
-                    .padding(.bottom, 18)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .floatingSurface(in: Capsule())
+                    .padding(.top, 12)
+                    .transition(.arrive(from: .top, reduceMotion: reduceMotion))
             }
         }
-        .animation(.easeOut(duration: 0.2), value: app.notice)
+        .animation(Motion.standard(reduceMotion: reduceMotion), value: app.notice)
         .toolbar {
             if app.recorder.isRecording {
                 ToolbarItem(placement: .primaryAction) {

@@ -13,6 +13,8 @@ struct CaptureView: View {
     @State private var pendingMark: Mark?
     @State private var quickText = ""
     @FocusState private var focus: Field?
+    /// The clock is a display number, bigger than any text style, but it still grows with text size.
+    @ScaledMetric(relativeTo: .largeTitle) private var clockSize: CGFloat = 34
     enum Field { case notes, quick }
 
     var body: some View {
@@ -26,7 +28,7 @@ struct CaptureView: View {
                     Spacer()
                     TimelineView(.periodic(from: .now, by: 1)) { _ in
                         Text(formatTime(app.elapsed(l)))
-                            .font(.system(size: 34, weight: .semibold, design: .rounded).monospacedDigit())
+                            .font(.system(size: clockSize, weight: .semibold, design: .rounded).monospacedDigit())
                             .foregroundStyle(.secondary)
                             .accessibilityLabel("Time since class started")
                     }
@@ -67,7 +69,7 @@ struct CaptureView: View {
                 }
 
                 TextEditor(text: $notes)
-                    .font(.system(size: 15))
+                    .font(.title3) // 15 pt on the Mac, a little bigger than body for glancing in class; scales with text size
                     .focused($focus, equals: .notes)
                     .scrollContentBackground(.hidden)
                     .padding(8)
