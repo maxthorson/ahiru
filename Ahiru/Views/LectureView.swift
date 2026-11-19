@@ -13,6 +13,8 @@ struct LectureView: View {
 
     @State private var highlighted: String?
     @State private var showTranscript = false
+    @State private var scrollTarget: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var player: AVAudioPlayer?
     @State private var attachSheet = false
     @State private var showImporter = false
@@ -54,7 +56,7 @@ struct LectureView: View {
                                 notesTask = Task { try? await Task.sleep(for: .milliseconds(700)); if !Task.isCancelled { app.setNotes(lectureId, new) } }
                             }
 
-                        if l.hasTranscript { transcriptList(l) }
+                        if l.hasTranscript { transcriptList(l, proxy) }
                         dataSection(l)
                     }
                     .padding(24)
@@ -213,7 +215,7 @@ struct LectureView: View {
 
     // MARK: transcript & audio
 
-    private func transcriptList(_ l: Lecture) -> some View {
+    private func transcriptList(_ l: Lecture, _ proxy: ScrollViewProxy) -> some View {
         DisclosureGroup(isExpanded: $showTranscript) {
             VStack(alignment: .leading, spacing: 2) {
                 if l.audio != nil, player == nil, !canPlay(l) {
@@ -232,6 +234,13 @@ struct LectureView: View {
                 }
             }
             .padding(.top, 6)
+            // Runs when the transcript appears (just expanded) or the target changes, so the rows
+            // exist before scrolling: no timing tricks needed.
+            .task(id: scrollTarget) {
+                guard let target = scrollTarget else { return }
+                withAnimation(Motion.travel(reduceMotion: reduceMotion)) { proxy.scrollTo(target, anchor: .center) }
+                scrollTarget = nil
+            }
         } label: {
             HStack {
                 Text("Transcript").font(.title3.weight(.semibold))
@@ -244,7 +253,7 @@ struct LectureView: View {
     private func jump(_ id: String, _ l: Lecture, _ proxy: ScrollViewProxy) {
         showTranscript = true
         highlighted = id
-        DispatchQueue.main.async { withAnimation { proxy.scrollTo(id, anchor: .center) } }
+        scrollTarget = id // the transcript scrolls once it's on screen (see transcriptList)
         if let s = l.segment(id: id) { play(from: s, l) }
     }
 
