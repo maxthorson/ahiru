@@ -63,7 +63,11 @@ struct QuestionsView: View {
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 if copy {
-                    Button("Copy") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(q.text, forType: .string) }
+                    Button("Copy") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(q.text, forType: .string)
+                        app.flash("Copied")
+                    }
                 } else {
                     Button("Study this") { app.startThread(goal: q.text, lectureId: q.lectureId, origin: Origin(type: "question", questionId: q.id), firstMessage: q.text) }
                 }

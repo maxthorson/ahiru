@@ -93,11 +93,15 @@ Run the tests:
 cd ~/Projects/ahiru/AhiruCore && DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer swift test
 ```
 
-Also check the real model (needs Ollama running, about 30 s):
+The unit tests include fake-model smoke tests that check Ahiru's rules without running a model.
+
+Check the real model with the live smoke tests (needs Ollama running). They report a pass rate per scenario and save transcripts in `smoke-results/`:
 
 ```bash
-cd ~/Projects/ahiru/AhiruCore && AHIRU_LIVE=1 DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer swift test --filter LiveModelTests
+cd ~/Projects/ahiru/AhiruCore && DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer swift run ahiru-smoke --runs 3
 ```
+
+What each test covers, and why, is in [docs/core-functions-and-smoke-tests.md](docs/core-functions-and-smoke-tests.md).
 
 **The tutor protocol.** The model first writes a short `<plan>` (your state, your words, what it thinks you believe, the approach it's choosing, and why), then its message. The plan feeds the rules in `Tutor.swift` (strikes, escalation, evidence, memory) and the "New angle" note you see. The app is unsandboxed because it runs whisper.cpp and ffmpeg from Homebrew and stores data in `~/Ahiru`.
 

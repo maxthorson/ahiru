@@ -29,7 +29,8 @@ Write a SHORT review the student will actually read in 3 minutes:
 Be accurate. Never attribute to the professor anything that is not in the transcript.
 """
 
-public func generateReview(for lecture: Lecture, client: OllamaClient) async throws -> Review {
+public func generateReview(for lecture: Lecture, client: any LLMClient, idle: Duration = defaultIdleTimeout,
+                           onChunk: (@Sendable () -> Void)? = nil) async throws -> Review {
     let marks = lecture.marks.map { m in
         "- \(m.id) at \(formatTime(m.t)) (\(m.kind == .lost ? "got lost" : "question")): \(m.text.isEmpty ? "(no note)" : m.text)"
     }
@@ -45,7 +46,7 @@ public func generateReview(for lecture: Lecture, client: OllamaClient) async thr
     STUDENT'S MARKS:
     \(marks.isEmpty ? "(none)" : marks.joined(separator: "\n"))
     """
-    let data = try await client.json(system: reviewSystem, user: user, schema: reviewSchema) { d in
+    let data = try await client.json(system: reviewSystem, user: user, schema: reviewSchema, idle: idle, onChunk: onChunk) { d in
         guard let ideas = d["key_ideas"] as? [Any], !ideas.isEmpty else { return "missing key_ideas" }
         guard let c = d["connection"] as? [String: Any], c["explanation"] is String else { return "missing connection" }
         return nil

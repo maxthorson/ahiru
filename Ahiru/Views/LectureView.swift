@@ -48,8 +48,9 @@ struct LectureView: View {
                             .frame(minHeight: 100)
                             .scrollContentBackground(.hidden)
                             .padding(6)
-                            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
-                            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator))
+                            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: Radius.small, style: .continuous).strokeBorder(.separator))
+                            .accessibilityLabel("Your notes")
                             .onChange(of: notes) { _, new in
                                 guard new != l.notes else { return }
                                 notesTask?.cancel()
@@ -84,7 +85,9 @@ struct LectureView: View {
             if l.transcriptStatus == "transcribing" {
                 HStack { ProgressView().controlSize(.small); Text("Transcribing on this Mac… a full lecture takes a few minutes. You can keep using Ahiru.") }
             } else {
-                if l.transcriptStatus == "error", let e = l.transcriptError { Text("Transcription failed: \(e)").foregroundStyle(.red) }
+                if l.transcriptStatus == "error", let e = l.transcriptError {
+                    Label("Transcription failed: \(e)", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                }
                 if l.audio != nil {
                     if app.whisper.ok {
                         HStack {
@@ -119,12 +122,26 @@ struct LectureView: View {
             Spacer()
             if let r = l.review {
                 Text("made by \(r.provider ?? "your model")").font(.caption).foregroundStyle(.secondary)
-                Button("Redo") { Task { await app.makeReview(lectureId) } }.buttonStyle(.link).font(.caption)
+                Button("Redo") { app.makeReview(lectureId) }.buttonStyle(.link).font(.caption)
                     .disabled(app.reviewing.contains(lectureId))
             }
         }
+        if let f = app.reviewErrors[lectureId], !app.reviewing.contains(lectureId) {
+            // A failed Redo keeps the previous review visible below.
+            ModelFailureCard(failure: FailedTurn(text: "", signal: nil,
+                                                 message: "Ahiru couldn’t finish the review. \(f.message)", offerRestart: f.offerRestart),
+                             retry: { app.makeReview(lectureId) })
+        }
         if app.reviewing.contains(lectureId) {
-            Card { HStack { ProgressView().controlSize(.small); Text("Reading the lecture on this Mac… usually under a minute.") } }
+            Card {
+                HStack {
+                    ProgressView().controlSize(.small)
+                    Text("Reading the lecture on this Mac… usually under a minute.")
+                    Spacer()
+                    Button("Stop") { app.cancel(ModelJob.review(lectureId)) }.buttonStyle(.link).font(.caption)
+                }
+                ModelWaitBanner(job: ModelJob.review(lectureId))
+            }
         } else if let r = l.review {
             HStack(alignment: .firstTextBaseline) { Text(r.summary).font(.title3); ProvenanceBadge(.ahiru) }
             Text("Key ideas").font(.headline).padding(.top, 4)
@@ -147,11 +164,11 @@ struct LectureView: View {
                     }
                 }
             }
-        } else {
+        } else if app.reviewErrors[lectureId] == nil {
             Card {
                 Text("Ahiru will read the transcript, your notes, and your marked moments, and give you a 3-minute review.")
                 HStack {
-                    Button("Make my review") { Task { await app.makeReview(lectureId) } }.buttonStyle(.borderedProminent)
+                    Button("Make my review") { app.makeReview(lectureId) }.buttonStyle(.borderedProminent)
                     Text("Runs on \(app.settings.ollamaModel) on this Mac. Usually under a minute.").font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -167,7 +184,13 @@ struct LectureView: View {
             let rv = l.review?.marks.first { $0.markId == m.id }
             Card {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(formatTime(m.t)).monospacedDigit().foregroundStyle(.blue).bold()
+                    if let seg {
+                        Button(formatTime(m.t)) { jump(seg.id) }
+                            .buttonStyle(.link).monospacedDigit().bold()
+                            .help("Show this moment in the transcript")
+                    } else {
+                        Text(formatTime(m.t)).monospacedDigit().foregroundStyle(.secondary).bold()
+                    }
                     MarkTag(kind: m.kind)
                     Text(m.text.isEmpty ? "(no note)" : m.text).bold()
                     ProvenanceBadge(.you)
@@ -229,7 +252,8 @@ struct LectureView: View {
                         Text(s.text).textSelection(.enabled)
                     }
                     .padding(4)
-                    .background(highlighted == s.id ? Color.blue.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 4))
+                    .background(highlighted == s.id ? Color.accentColor.opacity(0.18) : .clear, in: RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
+                    .animation(Motion.standard(reduceMotion: reduceMotion), value: highlighted)
                     .id(s.id)
                 }
             }

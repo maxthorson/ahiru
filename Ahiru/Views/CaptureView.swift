@@ -15,6 +15,7 @@ struct CaptureView: View {
     @FocusState private var focus: Field?
     /// The clock is a display number, bigger than any text style, but it still grows with text size.
     @ScaledMetric(relativeTo: .largeTitle) private var clockSize: CGFloat = 34
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     enum Field { case notes, quick }
 
     var body: some View {
@@ -65,7 +66,9 @@ struct CaptureView: View {
                         Text("↩ save · esc skip").font(.caption).foregroundStyle(.secondary)
                     }
                     .padding(8)
-                    .background(.teal.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                    .tintedSurface(m.kind == .lost ? .orange : .teal, radius: Radius.small)
+                    .transition(.arrive(from: .top, reduceMotion: reduceMotion))
+                    .zIndex(-1) // slides out from behind the mark buttons, not over them
                 }
 
                 TextEditor(text: $notes)
@@ -73,9 +76,9 @@ struct CaptureView: View {
                     .focused($focus, equals: .notes)
                     .scrollContentBackground(.hidden)
                     .padding(8)
-                    .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
-                    .frame(minHeight: 220)
+                    .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Radius.small, style: .continuous).strokeBorder(.separator))
+                    .frame(minHeight: 120, maxHeight: .infinity)
                     .accessibilityLabel("Your notes")
                     .onChange(of: notes) { _, new in
                         guard loaded else { return }
@@ -90,11 +93,14 @@ struct CaptureView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             ForEach(l.marks) { m in
                                 HStack {
-                                    Text(formatTime(m.t)).monospacedDigit().foregroundStyle(.blue)
+                                    Text(formatTime(m.t)).monospacedDigit().foregroundStyle(.secondary)
                                     MarkTag(kind: m.kind)
                                     Text(m.text.isEmpty ? "(no note)" : m.text).foregroundStyle(m.text.isEmpty ? .secondary : .primary)
                                     Spacer()
-                                    Button("Remove") { app.deleteMark(lectureId, markId: m.id) }.buttonStyle(.link).font(.caption)
+                                    Button("Remove") {
+                                        if pendingMark?.id == m.id { pendingMark = nil; quickText = ""; focus = .notes }
+                                        app.deleteMark(lectureId, markId: m.id)
+                                    }.buttonStyle(.link).font(.caption)
                                 }
                             }
                         }
@@ -114,6 +120,7 @@ struct CaptureView: View {
                 }
             }
             .padding(24)
+            .animation(Motion.standard(reduceMotion: reduceMotion), value: pendingMark?.id)
             .navigationTitle("In class")
             .onAppear {
                 notes = l.notes

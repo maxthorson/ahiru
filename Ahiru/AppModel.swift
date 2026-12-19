@@ -11,6 +11,40 @@ enum Route: Hashable {
     case thread(String)
 }
 
+/// A short confirmation at the top of the window, optionally with Undo for a slip.
+struct Notice: Equatable {
+    let id = UUID()
+    let text: String
+    var undo: (() -> Void)?
+    static func == (a: Notice, b: Notice) -> Bool { a.id == b.id }
+}
+
+/// A study turn that didn't finish. The student's words are kept so nothing they typed is lost.
+struct FailedTurn {
+    var text: String
+    var signal: String?
+    var message: String
+    /// Restarting Ollama is likely to help (it was unreachable or went silent).
+    var offerRestart: Bool
+}
+
+/// Keys for work the local model is doing, so the UI can show whether it's still alive.
+enum ModelJob {
+    static func turn(_ threadId: String) -> String { "turn:\(threadId)" }
+    static func review(_ lectureId: String) -> String { "review:\(lectureId)" }
+}
+
+/// When to tell the student a model looks stuck (seconds since it last produced anything).
+enum StallTiming {
+    static let slow: TimeInterval = 30
+    static let offerRestart: TimeInterval = 150
+}
+
+enum RestartState: Equatable {
+    case idle, restarting
+    case failed(String)
+}
+
 /// What the study screen shows while Ahiru is answering.
 struct StreamState {
     var userText: String
@@ -18,6 +52,7 @@ struct StreamState {
     var plan: Plan?
     var text = ""
     var retrying = false
+    var checkingAnswer = false
 }
 
 @MainActor @Observable
@@ -33,18 +68,33 @@ final class AppModel {
     var llmStatus: ProviderStatus?
     var whisper: WhisperStatus
     var streaming: [String: StreamState] = [:]
+    var failedTurns: [String: FailedTurn] = [:]
     var reviewing: Set<String> = []
+    var reviewErrors: [String: FailedTurn] = [:]
+    var restart: RestartState = .idle
+    /// When each model job last produced output. Polled by the "is it stuck?" banner every
+    /// second, so per-token updates don't need to redraw anything.
+    @ObservationIgnored var lastActivity: [String: Date] = [:]
+    @ObservationIgnored private var jobs: [String: Task<Void, Never>] = [:]
     var errorMessage: String?
-    /// A short confirmation shown at the bottom of the window ("Saved to Questions").
-    var notice: String?
+    /// A short confirmation shown at the top of the window ("Saved to Questions").
+    var notice: Notice?
     private var noticeTask: Task<Void, Never>?
 
-    func flash(_ text: String) {
-        notice = text
+    /// Confirm something happened. Pass `undo` for deletions: it's kinder than asking first.
+    func flash(_ text: String, undo: (() -> Void)? = nil) {
+        notice = Notice(text: text, undo: undo)
         // VoiceOver users don't see the toast, so say it.
-        AccessibilityNotification.Announcement(text).post()
+        AccessibilityNotification.Announcement(undo == nil ? text : "\(text). Undo is available.").post()
         noticeTask?.cancel()
-        noticeTask = Task { try? await Task.sleep(for: .seconds(2.5)); if !Task.isCancelled { notice = nil } }
+        let seconds = undo == nil ? 2.5 : 6
+        noticeTask = Task { try? await Task.sleep(for: .seconds(seconds)); if !Task.isCancelled { notice = nil } }
+    }
+
+    func undoNotice() {
+        notice?.undo?()
+        notice = nil
+        noticeTask?.cancel()
     }
 
     init() {
@@ -167,7 +217,13 @@ final class AppModel {
         }
     }
 
-    func deleteMark(_ id: String, markId: String) { modifyLecture(id) { $0.marks.removeAll { $0.id == markId } } }
+    func deleteMark(_ id: String, markId: String) {
+        guard let removed = lecture(id)?.marks.first(where: { $0.id == markId }) else { return }
+        modifyLecture(id) { $0.marks.removeAll { $0.id == markId } }
+        flash("Mark removed") { [weak self] in
+            self?.modifyLecture(id) { $0.marks.append(removed); $0.marks.sort { $0.t < $1.t } }
+        }
+    }
 
     func setNotes(_ id: String, _ notes: String) { modifyLecture(id) { $0.notes = notes } }
 
@@ -222,15 +278,26 @@ final class AppModel {
         }
     }
 
-    func makeReview(_ id: String) async {
-        guard let l = lecture(id) else { return }
+    func makeReview(_ id: String) {
+        guard let l = lecture(id), !reviewing.contains(id) else { return }
+        let key = ModelJob.review(id)
         reviewing.insert(id)
-        defer { reviewing.remove(id) }
-        do {
-            let client = client
-            let review = try await Task.detached { try await generateReview(for: l, client: client) }.value
-            modifyLecture(id) { $0.review = review }
-        } catch { show(error) }
+        reviewErrors[id] = nil
+        lastActivity[key] = Date()
+        let client = client
+        jobs[key] = Task {
+            do {
+                let review = try await Task.detached {
+                    try await generateReview(for: l, client: client, onChunk: { Task { @MainActor in self.lastActivity[key] = Date() } })
+                }.value
+                try Task.checkCancellation()
+                modifyLecture(id) { $0.review = review }
+            } catch {
+                reviewErrors[id] = failure(text: "", signal: nil, error)
+            }
+            reviewing.remove(id)
+            jobs[key] = nil
+        }
     }
 
     // MARK: study sessions
@@ -250,32 +317,104 @@ final class AppModel {
     func send(_ id: String, text: String, signal: String? = nil) {
         guard let t = thread(id), streaming[id] == nil else { return }
         let display = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && signal != nil ? "That didn’t click." : text
+        let key = ModelJob.turn(id)
+        failedTurns[id] = nil
         streaming[id] = StreamState(userText: display, signal: signal)
+        lastActivity[key] = Date()
         let lecture = lecture(t.lectureId), memories = memory, settings = settings, client = client
-        Task {
+        jobs[key] = Task {
             do {
                 let updated = try await runTurn(thread: t, text: text, signal: signal, lecture: lecture, memories: memories,
                                                 settings: settings, client: client) { event in
                     // Main-queue hops keep events in order.
                     DispatchQueue.main.async {
                         MainActor.assumeIsolated {
+                            self.lastActivity[key] = Date()
                             guard var s = self.streaming[id] else { return }
                             switch event {
-                            case .plan(let p): s.plan = p
-                            case .delta(let d): s.text += d
+                            case .activity: return
+                            case .checkingAnswer: s.checkingAnswer = true
+                            case .plan(let p): s.plan = p; s.checkingAnswer = false
+                            case .delta(let d): s.text += d; s.checkingAnswer = false
                             case .retrying: s.retrying = true; s.text = ""
                             }
                             self.streaming[id] = s
                         }
                     }
                 }
+                try Task.checkCancellation()
                 // Let queued stream events land before swapping in the final message.
                 await Task.yield()
                 save(updated)
             } catch {
-                show(error)
+                // Nothing the student typed is lost: it stays on screen with Try again.
+                failedTurns[id] = failure(text: display, signal: signal, error)
             }
             streaming[id] = nil
+            jobs[key] = nil
+        }
+    }
+
+    /// Try a failed or stopped turn again with exactly what the student sent.
+    func retryTurn(_ id: String) {
+        guard let f = failedTurns[id] else { return }
+        send(id, text: f.signal != nil && f.text == "That didn’t click." ? "" : f.text, signal: f.signal)
+    }
+
+    /// Take a failed turn's text back into the composer to edit it.
+    func takeBackFailedTurn(_ id: String) -> String {
+        defer { failedTurns[id] = nil }
+        guard let f = failedTurns[id], !(f.signal != nil && f.text == "That didn’t click.") else { return "" }
+        return f.text
+    }
+
+    /// Stop whatever the model is doing for this job.
+    func cancel(_ key: String) { jobs[key]?.cancel() }
+
+    private func failure(text: String, signal: String?, _ error: Error) -> FailedTurn {
+        if error is CancellationError {
+            return FailedTurn(text: text, signal: signal, message: "You stopped this reply.", offerRestart: false)
+        }
+        let kind = (error as? LLMError)?.kind
+        return FailedTurn(text: text, signal: signal, message: error.localizedDescription,
+                          offerRestart: kind == .unreachable || kind == .stalled)
+    }
+
+    // MARK: restarting the local model
+
+    /// Stop everything the model is doing, restart Ollama, wait until it's ready, then retry
+    /// the turns and reviews that were interrupted.
+    func restartOllama() {
+        guard restart != .restarting else { return }
+        restart = .restarting
+        // Remember what to retry: anything in flight now, plus anything that failed because the model was unreachable or stuck.
+        let turnsInFlight = Array(streaming.keys)
+        let reviewsInFlight = Array(reviewing)
+        for task in jobs.values { task.cancel() }
+        Task {
+            do {
+                try await OllamaControl.restart(settings: settings)
+                var ready = false
+                for _ in 0..<60 { // up to ~30 s for Ollama to come back
+                    try? await Task.sleep(for: .milliseconds(500))
+                    if await client.status().ok { ready = true; break }
+                }
+                await refreshStatus()
+                guard ready else {
+                    restart = .failed(llmStatus.map { "\($0.message) \($0.hint)" } ?? "Ollama didn’t come back.")
+                    return
+                }
+                restart = .idle
+                // Let the cancelled jobs finish recording their failures, then retry them.
+                try? await Task.sleep(for: .milliseconds(300))
+                let turns = Set(turnsInFlight).union(failedTurns.filter(\.value.offerRestart).keys)
+                for id in turns { retryTurn(id) }
+                let reviews = Set(reviewsInFlight).union(reviewErrors.filter(\.value.offerRestart).keys)
+                for id in reviews { makeReview(id) }
+                flash("Ollama restarted.")
+            } catch {
+                restart = .failed(error.localizedDescription)
+            }
         }
     }
 
@@ -336,7 +475,16 @@ final class AppModel {
         if let i = questions.firstIndex(where: { $0.id == id }) { questions[i].done.toggle(); persistQuestions() }
     }
 
-    func deleteQuestion(_ id: String) { questions.removeAll { $0.id == id }; persistQuestions() }
+    func deleteQuestion(_ id: String) {
+        guard let i = questions.firstIndex(where: { $0.id == id }) else { return }
+        let removed = questions.remove(at: i)
+        persistQuestions()
+        flash("Question deleted") { [weak self] in
+            guard let self else { return }
+            questions.insert(removed, at: min(i, questions.count))
+            persistQuestions()
+        }
+    }
 
     private func persistQuestions() { do { try store.saveQuestions(questions) } catch { show(error) } }
 

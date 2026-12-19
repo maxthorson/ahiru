@@ -53,20 +53,27 @@ struct MemoryRow: View {
                 .font(.body)
                 .onSubmit { app.updateMemory(item.id, text: text) }
                 .accessibilityLabel("Memory text")
+                .opacity(item.enabled ? 1 : 0.55) // fade the memory, not the switch that turns it back on
             HStack {
                 Tag(text: item.evidence == "solved_fresh" ? "You solved a fresh problem after this" : "You wrote this",
                     color: item.evidence == "solved_fresh" ? .green : .secondary)
+                    .fixedSize()
                 if let topic = item.topic, !topic.isEmpty { Text(topic).font(.caption).foregroundStyle(.secondary) }
                 Text(relativeDate(item.createdAt) + (item.edited == true ? " · edited" : "")).font(.caption).foregroundStyle(.secondary)
-                if let tid = item.threadId, app.thread(tid) != nil { Button("session") { app.route = .thread(tid) }.buttonStyle(.link).font(.caption) }
+                if let tid = item.threadId, app.thread(tid) != nil { Button("Open session") { app.route = .thread(tid) }.buttonStyle(.link).font(.caption) }
+                Spacer()
+            }
+            .lineLimit(1)
+            .opacity(item.enabled ? 1 : 0.55)
+            HStack {
+                Toggle("Ahiru uses this", isOn: Binding(get: { item.enabled }, set: { app.updateMemory(item.id, enabled: $0) }))
+                    .toggleStyle(.switch).controlSize(.small).font(.caption)
+                    .fixedSize()
                 Spacer()
                 if text != item.text { Button("Save edit") { app.updateMemory(item.id, text: text) }.font(.caption) }
-                Toggle(item.enabled ? "On" : "Off", isOn: Binding(get: { item.enabled }, set: { app.updateMemory(item.id, enabled: $0) }))
-                    .toggleStyle(.switch).controlSize(.small)
-                Button("Delete", role: .destructive, action: onDelete).buttonStyle(.link).font(.caption)
+                Button("Delete…", role: .destructive, action: onDelete).buttonStyle(.link).font(.caption)
             }
         }
-        .opacity(item.enabled ? 1 : 0.55)
         .onAppear { text = item.text }
         .onChange(of: item.text) { _, new in text = new }
     }
