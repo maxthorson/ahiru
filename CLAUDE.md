@@ -3,7 +3,9 @@
 Ahiru is a native SwiftUI study partner for macOS (iPad later). See README.md for what it does and how it's laid out.
 
 - Build: `scripts/run.sh` or `DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer xcodebuild …`. Don't change `xcode-select`.
-- Tests: `cd AhiruCore && DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer swift test`.
+- Tests: `cd AhiruCore && DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer swift test` (fake-model smoke tests must pass 100%). Live model: `swift run ahiru-smoke --runs 3` (needs Ollama). The smoke-test spec is `docs/core-functions-and-smoke-tests.md`. New model-facing behavior gets a smoke ID, a U test with `FakeLLM`, and, if it depends on model quality, a live scenario.
+- Anything that must be reliable goes in code, not just the prompt (see the reframe retry ladder in `Tutor.swift`). Model code talks to `any LLMClient`, never to `OllamaClient` directly.
+- Ask before running tests, launching the app, or using computer control if Max says he's busy.
 - Teaching logic lives in `AhiruCore`. Views stay thin.
 - Ask Max before making foundational platform or stack choices.
 
@@ -15,7 +17,11 @@ The feeling Ahiru should give is **calm, patient, and confident**. Delight comes
 
 ### Motion
 - **Springs by default.** Use `.spring(duration: 0.35, bounce: 0)` (critically damped, the same as `dampingFraction: 1`) for anything that moves, appears, or resizes. Use a little bounce (`bounce: 0.15–0.2`) only when a gesture had momentum, like a flick or a drag release. Don't use `.easeOut`/`.linear` durations for UI motion.
-- **Shared values live in one place:** `Ahiru/Views/Design.swift`. Use `Motion.standard(reduceMotion:)` for appear/disappear/change, `Motion.travel(reduceMotion:)` for scrolling or moving somewhere, `.transition(.arrive(from:reduceMotion:))` for things that slide in, and `.floatingSurface(in:)` for toasts and chips. Add new tokens there instead of one-off values.
+- **Shared values live in one place:** `Ahiru/Views/Design.swift`. Add new tokens there instead of one-off values.
+  - Motion: `Motion.standard(reduceMotion:)` for appear/disappear/change, `Motion.travel(reduceMotion:)` for scrolling or moving somewhere, `Motion.press` for press feedback, `.transition(.arrive(from:reduceMotion:))` for things that slide in.
+  - Surfaces: `Card` / `.plainSurface()` for neutral containers, `.tintedSurface(color)` for tinted ones (never `color.opacity(…)` backgrounds by hand), `.floatingSurface(in:)` for toasts. These handle Increase Contrast.
+  - Shape: `Radius.small` (quotes, inputs, highlights) and `Radius.card` (cards, bubbles).
+  - Rows that act as one button use `RowButtonStyle` (hover and press feedback).
 - **Keep it interruptible.** Never disable controls or ignore input while something animates. Don't sequence animations with `DispatchQueue.asyncAfter` or `Task.sleep`. Let SwiftUI springs retarget from where things currently are.
 - **Keep paths consistent.** Things leave the way they came in, using the same edge for `.transition(.move(edge:))` in both directions. Popovers and menus attach to the control that opened them. A side trip opens from where you were, and **← Return** takes you back to that same place.
 - **Gestures (mostly iPad):**
@@ -33,7 +39,7 @@ The feeling Ahiru should give is **calm, patient, and confident**. Delight comes
   - *Completion:* the `flash()` notice.
   - *Warning:* shown before the problem happens.
   - *Error:* inline, next to the thing that failed. Use the alert only for unexpected failures.
-- **Confirm only destructive, irreversible actions**, like deleting a class, recording, or memory. Prefer undo for slips. Too many confirmations train people to click through.
+- **Confirm only big, irreversible deletions** (a class, a recording, a memory, a study session). For small ones, delete right away and offer Undo with `app.flash("…", undo: { … })`, as removing a mark or a question does. Too many confirmations train people to click through.
 - **Recording is always visible and one click to stop.** That means the menu-bar item and the toolbar Stop button. Never hide it behind a menu.
 
 ### Materials and depth
@@ -46,13 +52,16 @@ The feeling Ahiru should give is **calm, patient, and confident**. Delight comes
 - **Use the system font with semantic text styles** (`.title2`, `.headline`, `.body`, `.callout`, `.caption`). Don't use fixed `.system(size:)` unless there's a stated reason. A big display number may use a fixed size, but it must scale with `@ScaledMetric`. Note: on the Mac these styles are fixed sizes (macOS doesn't apply Dynamic Type to SwiftUI apps, and setting `dynamicTypeSize` has no visible effect there). They exist so the iPad version scales. Real text-size control on the Mac would need an in-app setting.
 - **Build hierarchy from weight, size, and spacing together.** Don't hand-tune `.tracking` (the system font already adjusts tracking by size). Use `.monospacedDigit()` for clocks and times.
 - **Use semantic colors only** (`.primary`, `.secondary`, `.tint`, `Color(nsColor:)` system colors), so light and dark mode both work. No hardcoded RGB.
+- **Don't use colored body text on pale backgrounds.** Pure orange or green text is unreadable in light mode. Chips mix their color toward `.primary`. Elsewhere, color the number or icon and keep the words `.primary`.
 
 ### Accessibility (required, not optional)
 - **Reduce Motion** (`@Environment(\.accessibilityReduceMotion)`): swap moves, scales, and springs for short opacity crossfades. Keep the feedback, drop the movement.
 - **Reduce Transparency** (`accessibilityReduceTransparency`): use solid backgrounds instead of materials.
 - **Increase Contrast** (`colorSchemeContrast == .increased`): use stronger borders and near-solid fills.
 - **Avoid motion that bothers people:** no looping or oscillating animation, and no large moving backgrounds.
-- **Every control has an accessibility label.** Icon-only buttons need one.
+- **Every control has an accessibility label.** Icon-only buttons and `TextField("")` need one.
+- **Never disable a text field while Ahiru is working.** Let the student keep typing; only the Send action waits.
+- **Things that look like links must be links.** Blue text is clickable; times that don't jump anywhere are `.secondary`.
 - **Keyboard on the Mac:** every main action has a shortcut that's shown in the UI. Prefer ⌘ or ⌃, because text fields eat ⌥ + letter.
 - **iPad:** touch targets are at least 44 pt.
 

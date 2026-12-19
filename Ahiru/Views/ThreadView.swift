@@ -15,6 +15,8 @@ struct ThreadView: View {
     @State private var prompt: PromptKind?
     @State private var promptText = ""
     @FocusState private var composerFocused: Bool
+    @State private var confirmDelete = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     enum PromptKind: Identifiable {
         case rabbitHole(fromMessage: String?), research, ta(String)
@@ -35,6 +37,7 @@ struct ThreadView: View {
                         }
                         .padding(10)
                         .background(.orange.opacity(0.12))
+                        .accessibilityElement(children: .contain)
                     }
                     if t.status == "paused" && stream == nil {
                         Text("You took a break here. Welcome back. Pick up whenever you’re ready.")
@@ -56,31 +59,56 @@ struct ThreadView: View {
                                 if let s = stream {
                                     UserBubble(text: s.userText, signal: s.signal)
                                     VStack(alignment: .leading, spacing: 8) {
-                                        Text(s.retrying ? "Ahiru · finding a genuinely different angle…" : "Ahiru · thinking…")
-                                            .font(.caption.weight(.semibold)).foregroundStyle(.purple)
+                                        HStack {
+                                            Text(s.checkingAnswer ? "Ahiru · checking your answer…"
+                                                 : s.retrying && s.signal == "didnt_click" ? "Ahiru · finding a genuinely different angle…" : "Ahiru · thinking…")
+                                                .font(.caption.weight(.semibold)).foregroundStyle(.purple)
+                                            Spacer()
+                                            Button("Stop") { app.cancel(ModelJob.turn(threadId)) }
+                                                .buttonStyle(.link).font(.caption)
+                                                .keyboardShortcut(".", modifiers: .command)
+                                                .help("Stop this reply (⌘.). Your message is kept.")
+                                        }
                                         if let p = s.plan { WhyNote(plan: p) }
                                         if s.text.isEmpty { ProgressView().controlSize(.small) } else { MarkdownText(text: s.text) }
+                                        ModelWaitBanner(job: ModelJob.turn(threadId))
                                     }
                                     .bubble()
+                                } else if let f = app.failedTurns[threadId] {
+                                    // The message that didn't get an answer stays visible with a way to continue.
+                                    UserBubble(text: f.text, signal: f.signal)
+                                    ModelFailureCard(failure: f, retry: { app.retryTurn(threadId) }, edit: {
+                                        draft = app.takeBackFailedTurn(threadId)
+                                        composerFocused = true
+                                    })
                                 }
                                 Color.clear.frame(height: 1).id("bottom")
                             }
                             .padding(20)
                             .frame(maxWidth: 780, alignment: .leading)
                         }
-                        .onChange(of: t.messages.count) { proxy.scrollTo("bottom", anchor: .bottom) }
+                        .onChange(of: app.failedTurns[threadId] != nil) { proxy.scrollTo("bottom", anchor: .bottom) }
+                        .onChange(of: t.messages.count) {
+                            withAnimation(Motion.travel(reduceMotion: reduceMotion)) { proxy.scrollTo("bottom", anchor: .bottom) }
+                        }
                         .onChange(of: stream?.text.count ?? -1) { proxy.scrollTo("bottom", anchor: .bottom) }
                         .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
                     }
-                    if let seg = cited { citationPanel(seg) }
+                    if let seg = cited {
+                        citationPanel(seg).transition(.arrive(from: .bottom, reduceMotion: reduceMotion))
+                    }
                     composer(t)
                 }
+                .animation(Motion.standard(reduceMotion: reduceMotion), value: cited?.id)
                 Divider()
-                ProgressPanel(thread: t, lecture: lecture)
+                ProgressPanel(thread: t, lecture: lecture, onDelete: { confirmDelete = true })
                     .frame(width: 250)
             }
             .navigationTitle(t.title)
             .sheet(item: $prompt) { kind in promptSheet(kind, thread: t) }
+            .confirmationDialog("Delete this session?", isPresented: $confirmDelete) {
+                Button("Delete session", role: .destructive) { app.deleteThread(threadId) }
+            } message: { Text("The conversation and its progress are deleted. Anything you saved to Questions or What helps me stays. This can’t be undone.") }
         }
     }
 
@@ -126,7 +154,11 @@ struct ThreadView: View {
     private func citationPanel(_ s: Segment) -> some View {
         HStack(alignment: .top) {
             LectureQuote(text: s.text, time: s.start)
-            Button { cited = nil } label: { Image(systemName: "xmark.circle.fill") }.buttonStyle(.plain).foregroundStyle(.secondary)
+            Button { cited = nil } label: { Image(systemName: "xmark.circle.fill") }
+                .buttonStyle(.plain).foregroundStyle(.secondary)
+                .accessibilityLabel("Close quote")
+                .help("Close")
+                .keyboardShortcut(.cancelAction)
         }
         .padding(.horizontal, 20).padding(.vertical, 8)
     }
@@ -155,12 +187,13 @@ struct ThreadView: View {
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
                     .focused($composerFocused)
                     .onSubmit(send)
-                    .disabled(busy)
+                    .accessibilityLabel("Your reply")
                 Button("Send", action: send)
                     .buttonStyle(.borderedProminent)
                     .disabled(busy || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            Text("↩ send · ⌥↩ new line").font(.caption).foregroundStyle(.secondary)
+            Text(busy ? "Ahiru is answering. You can keep typing; send when it’s done." : "↩ send · ⌥↩ new line")
+                .font(.caption).foregroundStyle(.secondary)
         }
         .padding(.horizontal, 20).padding(.vertical, 12)
         .background(.bar)
@@ -169,12 +202,13 @@ struct ThreadView: View {
 
     private func send() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
+        guard !text.isEmpty, app.streaming[threadId] == nil else { return } // keep the draft while Ahiru answers
         draft = ""
         app.send(threadId, text: text)
     }
 
     private func didntClick() {
+        guard app.streaming[threadId] == nil else { return }
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         draft = ""
         app.send(threadId, text: text, signal: "didnt_click")
@@ -192,6 +226,7 @@ struct ThreadView: View {
             Text(title).font(.title3.bold())
             Text(help).font(.callout).foregroundStyle(.secondary)
             TextField("", text: $promptText, axis: .vertical).lineLimit(2...6).textFieldStyle(.roundedBorder)
+                .accessibilityLabel(title)
             HStack {
                 Spacer()
                 Button("Cancel") { prompt = nil }.keyboardShortcut(.cancelAction)
@@ -229,7 +264,7 @@ struct UserBubble: View {
                 MarkdownText(text: text, onCite: onCite)
             }
             .padding(12)
-            .background(.teal.opacity(0.15), in: RoundedRectangle(cornerRadius: 12))
+            .tintedSurface(.teal, strength: 0.15)
         }
     }
 }
@@ -253,7 +288,7 @@ struct WhyNote: View {
                 Text("\(isReframe ? "New angle" : "Approach"): \(label)").font(.caption.weight(.semibold)).foregroundStyle(.purple)
             }
             .padding(.horizontal, 8).padding(.vertical, 4)
-            .background(.purple.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
+            .tintedSurface(.purple, radius: Radius.small, strength: 0.08)
         }
     }
 }
@@ -272,6 +307,7 @@ struct MemoryProposalCard: View {
                 (Text("Remember what helped? ").bold() + Text("You solved a fresh problem on your own, so this is good evidence.").foregroundStyle(.secondary))
                     .font(.callout)
                 TextField("", text: $text, axis: .vertical).lineLimit(1...4).textFieldStyle(.roundedBorder)
+                    .accessibilityLabel("What helped, in your words")
                 HStack {
                     Button("Save to What helps me") {
                         app.addMemory(MemoryItem(text: text, approach: proposal.approach, topic: proposal.topic, evidence: "solved_fresh", source: "ahiru", threadId: threadId))
@@ -284,7 +320,7 @@ struct MemoryProposalCard: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             .padding(10)
-            .background(.green.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+            .tintedSurface(.green)
             .onAppear { text = proposal.text }
         case "saved":
             Button("Saved to What helps me") { app.route = .memory }.buttonStyle(.link).font(.caption)
@@ -298,6 +334,7 @@ struct ProgressPanel: View {
     @Environment(AppModel.self) private var app
     let thread: StudyThread
     let lecture: Lecture?
+    let onDelete: () -> Void
 
     var body: some View {
         let count = { (k: String) in thread.evidence.filter { $0.kind == k }.count }
@@ -321,7 +358,7 @@ struct ProgressPanel: View {
                 Button(lecture.title) { app.route = .lecture(lecture.id) }.buttonStyle(.link)
             }
             Spacer()
-            Button("Delete this session", role: .destructive) { app.deleteThread(thread.id) }
+            Button("Delete this session…", role: .destructive, action: onDelete)
                 .buttonStyle(.link).font(.caption)
         }
         .padding(16)
@@ -329,12 +366,14 @@ struct ProgressPanel: View {
     }
 
     private func evidenceRow(_ n: Int, _ label: String, strong: Bool = false) -> some View {
+        // Color only on the number: green body text is hard to read on a light background.
         HStack(alignment: .firstTextBaseline) {
             Text("\(n)").bold().monospacedDigit().frame(width: 20, alignment: .trailing)
+                .foregroundStyle(strong && n > 0 ? .green : .primary)
             Text(label).fixedSize(horizontal: false, vertical: true)
+                .fontWeight(strong && n > 0 ? .semibold : .regular)
         }
-        .foregroundStyle(strong && n > 0 ? .green : .primary)
-        .fontWeight(strong && n > 0 ? .semibold : .regular)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -342,7 +381,6 @@ extension View {
     func bubble() -> some View {
         padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.separator.opacity(0.6)))
+            .plainSurface()
     }
 }

@@ -136,8 +136,21 @@ public func directive(_ t: StudyThread, signal: String?, firstTurn: Bool) -> Str
     } else if signal == "didnt_click" {
         lines.append("They pressed \"That didn't click\" on your last message. Do not elaborate on it or continue it with more detail. Reframe with a DIFFERENT approach, one of: \(allowedReframes(t).joined(separator: ", ")). Choose based on what they've actually said. Keep it under 90 words, don't explain the answer, and end with ONE question for them to reason about. Set move to reframe.")
     }
-    if lastAssistant(t)?.plan?.fresh_problem == true {
+    if let check = t.messages.last(where: { $0.role == "user" })?.answerCheck {
+        switch check.verdict {
+        case "correct":
+            lines.append("The Ahiru app checked their answer to the problem you gave them: it is correct (\(check.correctAnswer)). Confirm it briefly and connect it to the idea.\(lastAssistant(t)?.plan?.fresh_problem == true ? " They solved it without hints, so set student_state to solved_fresh_independently." : "")")
+        case "incorrect", "partly_correct":
+            let part = check.verdict == "partly_correct" ? "only partly correct. Say which part is right" : "NOT correct. Don't say it's right or close"
+            lines.append("The Ahiru app checked their answer to the problem you gave them: it is \(part). The correct answer is \(check.correctAnswer); NEVER state it, and don't show the final calculation. Where their work goes wrong: \(check.issue.isEmpty ? "unclear" : check.issue). Point them to that one step, ask a question that helps them see it, and let them redo it. Set student_state to wrong_answer and move to feedback.")
+        default: break
+        }
+    } else if lastAssistant(t)?.plan?.fresh_problem == true {
         lines.append("Your last message gave them a fresh problem to solve without hints. If they now got it right on their own, that is solved_fresh_independently.")
+    }
+    if signal == nil, let last = t.messages.last, last.role == "user", wantsAnswer(last.text), last.answerCheck?.isWrong != true {
+        let known = t.solution.map { $0.answer.isEmpty ? "" : " (The answer is \($0.answer). NEVER state it.)" } ?? ""
+        lines.append("They asked you to just give them the answer. Don't give the answer, the final calculation, or a full worked solution.\(known) Acknowledge briefly and kindly that wanting it done is fair. Then offer the smallest next step they can do in a minute, and mention they can take a break or ask their TA. End with one question.")
     }
     return lines.isEmpty ? "" : "\n\nTHIS TURN:\n- " + lines.joined(separator: "\n- ")
 }
@@ -288,6 +301,15 @@ public func postTurn(_ t: inout StudyThread, assistant msg: inout Message, signa
         var state = plan.student_state
         // "Solved independently" only counts if our last message actually posed a fresh problem.
         if state == "solved_fresh_independently" && prev?.plan?.fresh_problem != true { state = "solved_with_help" }
+        // When their answer was checked, the check decides whether it counts as solving.
+        if let check = student.answerCheck, state == "solved_fresh_independently" || state == "solved_with_help" {
+            switch check.verdict {
+            case "correct": break
+            case "incorrect", "partly_correct": state = "wrong_answer"
+            case "not_an_answer": state = "other"
+            default: state = "solved_with_help" // the check failed; don't claim more than we know
+            }
+        }
         plan.student_state = state
         msg.plan = plan
 
@@ -325,6 +347,10 @@ extension String {
 // MARK: - One full turn
 
 public enum TutorEvent: Sendable {
+    /// The model produced something (even inside the hidden plan). Used to show it's alive.
+    case activity
+    /// Checking their answer to a fresh problem before replying.
+    case checkingAnswer
     case plan(Plan?)
     case delta(String)
     case retrying
@@ -334,50 +360,113 @@ public enum TutorEvent: Sendable {
 /// thread's evidence. If the model reuses an approach that already didn't click, the reply
 /// is discarded before the student sees any of it and regenerated (up to twice).
 public func runTurn(thread: StudyThread, text: String, signal: String?, lecture: Lecture?, memories: [MemoryItem],
-                    settings: AhiruSettings, client: OllamaClient, onEvent: @escaping @Sendable (TutorEvent) -> Void) async throws -> StudyThread {
+                    settings: AhiruSettings, client: any LLMClient, idle: Duration = defaultIdleTimeout,
+                    onEvent: @escaping @Sendable (TutorEvent) -> Void) async throws -> StudyThread {
     var t = thread
     let body = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && signal != nil ? "That didn’t click." : text
     t.messages.append(Message(id: newId("u"), role: "user", text: body, signal: signal))
     t.status = "active"
     preTurn(&t, signal: signal)
+
+    // An answer to a fresh problem is checked in code before Ahiru replies (see AnswerCheck.swift).
+    if signal == nil, !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, let problem = openProblem(t) {
+        onEvent(.checkingAnswer)
+        let check: AnswerCheck
+        do {
+            check = try await checkAnswer(problem: problem, answer: body, client: client, idle: idle, onChunk: { onEvent(.activity) })
+        } catch let e as LLMError where e.kind == .model {
+            check = AnswerCheck(verdict: "unchecked", problemMessageId: problem.id) // unusable result: carry on without it
+        }
+        t.messages[t.messages.count - 1].answerCheck = check
+    }
+    let answerCheck = t.messages[t.messages.count - 1].answerCheck
+    // What must not appear in this reply, and what to tell the model if it slips.
+    var hidden: (answer: String, problem: String, nudge: String)?
+    if let c = answerCheck, c.isWrong {
+        hidden = (c.correctAnswer, t.messages.first { $0.id == c.problemMessageId }?.text ?? "",
+                  "Their answer is wrong, so do NOT give the correct answer (\(c.correctAnswer)) or work the problem for them. Point to the one step to recheck and ask them to redo it.")
+    } else if signal == nil, wantsAnswer(body) {
+        // "Just tell me the answer": work it out once so code can keep it out of the reply.
+        let problem = openProblem(t)?.text ?? sessionProblem(t)
+        if let c = answerCheck, !c.correctAnswer.isEmpty { t.solution = ProblemSolution(answer: c.correctAnswer, problem: problem) }
+        if t.solution?.problem != problem {
+            do { t.solution = try await solveProblem(problem, client: client, idle: idle, onChunk: { onEvent(.activity) }) }
+            catch let e as LLMError where e.kind == .model { t.solution = nil }
+        }
+        if let sol = t.solution, !sol.answer.isEmpty {
+            // Repeating a number the student wrote themselves isn't giving it away.
+            hidden = (sol.answer, problem + "\n" + body, "Do NOT give the answer (\(sol.answer)) or the final calculation, even though they asked. Acknowledge that wanting it done is fair, then offer the smallest next step they can do.")
+        }
+    }
+    let leakGuard = hidden.flatMap { AnswerLeakGuard(answer: $0.answer, problem: $0.problem) }
     let system = buildSystem(thread: t, lecture: lecture, memories: memories, settings: settings, signal: signal)
 
     var full = ""
     var plan: Plan?
+    var shown: String? // set when the leak gate decided what the student sees
+    var retryReason = "reframe"
     for attempt in 0..<3 {
         var messages = historyForModel(t)
         if attempt > 0 {
-            let nudge = attempt == 1
-                ? "This must be a reframe using a different approach, one of: \(allowedReframes(t).joined(separator: ", ")). Not \(failedApproaches(t).joined(separator: " or "))."
-                : "This must be a reframe using the approach \"\(pickReframe(t))\". Set approach to \(pickReframe(t))."
+            let nudge: String
+            if retryReason == "leak", let hidden {
+                nudge = hidden.nudge
+            } else {
+                nudge = attempt == 1
+                    ? "This must be a reframe using a different approach, one of: \(allowedReframes(t).joined(separator: ", ")). Not \(failedApproaches(t).joined(separator: " or "))."
+                    : "This must be a reframe using the approach \"\(pickReframe(t))\". Set approach to \(pickReframe(t))."
+            }
             messages[messages.count - 1].content += "\n\n(Note from the Ahiru app, not the student: \(nudge))"
             onEvent(.retrying)
         }
         full = ""
         plan = nil
+        shown = nil
         var rejected = false
+        let gate = leakGuard.map { g in SentenceGate(g) { onEvent(.delta($0)) } }
         let splitter = PlanSplitter(
             onPlan: { p in
                 if attempt < 2, reframeViolation(t, plan: p, signal: signal) != nil { rejected = true; return }
                 plan = p
                 onEvent(.plan(p))
             },
-            onText: { d in if !rejected { onEvent(.delta(d)) } })
-        for try await d in client.stream(system: system, messages: messages) {
+            onText: { d in
+                guard !rejected else { return }
+                if let gate { gate.push(d) } else { onEvent(.delta(d)) }
+            })
+        for try await d in client.watchedStream(system: system, messages: messages, idle: idle, onChunk: { onEvent(.activity) }) {
             full += d
             splitter.push(d)
-            if rejected { break } // stops generation; nothing reached the student
+            if rejected || gate?.leaked == true { break } // stops generation; nothing unsafe reached the student
         }
         if rejected {
             print("[tutor] attempt \(attempt + 1) reused a failed approach; retrying")
+            retryReason = "reframe"
             continue
         }
         splitter.end()
+        if let gate {
+            gate.end()
+            if gate.leaked {
+                if attempt < 2 {
+                    print("[tutor] attempt \(attempt + 1) gave away the answer; retrying")
+                    retryReason = "leak"
+                    continue
+                }
+                // Last attempt still gives it away: keep the safe sentences and hand it back to them.
+                let ending = "Take another look at that step and tell me what you get."
+                let sep = gate.released.isEmpty || gate.released.last?.isWhitespace == true ? "" : " "
+                onEvent(.delta(sep + ending))
+                shown = gate.released.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Not quite. \(ending)" : gate.released + sep + ending
+            } else {
+                shown = gate.released
+            }
+        }
         break
     }
 
     let raw: String
-    if let r = full.range(of: "</plan>") { raw = String(full[r.upperBound...]) } else {
+    if let shown { raw = shown } else if let r = full.range(of: "</plan>") { raw = String(full[r.upperBound...]) } else {
         raw = full.replacingOccurrences(of: #"</?plan>"#, with: "", options: .regularExpression)
     }
     let checked = checkCitations(raw.trimmingCharacters(in: .whitespacesAndNewlines), lecture: lecture)

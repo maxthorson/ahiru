@@ -43,7 +43,7 @@ struct HomeView: View {
                         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator))
                         .accessibilityLabel("What are you stuck on?")
                     HStack {
-                        Picker("Context", selection: $stuckLecture) {
+                        Picker("Use a class for context", selection: $stuckLecture) {
                             Text("Not tied to a class").tag(String?.none)
                             ForEach(app.lectures.filter(\.hasTranscript)) { l in Text("Use “\(l.title)”").tag(String?.some(l.id)) }
                         }
@@ -84,6 +84,7 @@ struct HomeView: View {
                 let open = app.threads.filter { !$0.messages.isEmpty }.prefix(6)
                 if !open.isEmpty {
                     Text("Pick up where you left off").sectionTitle()
+                    VStack(spacing: 2) {
                     ForEach(Array(open)) { t in
                         Button { app.route = .thread(t.id) } label: {
                             VStack(alignment: .leading, spacing: 2) {
@@ -96,11 +97,11 @@ struct HomeView: View {
                                 }
                                 if let note = t.pausedNote { Text(note).font(.caption).foregroundStyle(.secondary) }
                             }
-                            .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
-                        Divider()
+                        .buttonStyle(RowButtonStyle())
                     }
+                    }
+                    .padding(.horizontal, -8) // rows pad themselves; keep text aligned with the cards
                 }
             }
             .padding(24)

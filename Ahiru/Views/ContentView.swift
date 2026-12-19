@@ -26,11 +26,18 @@ struct ContentView: View {
         .overlay(alignment: .top) {
             // Top of the window: the bottom is where you type, and a toast shouldn't cover Send.
             if let n = app.notice {
-                Text(n)
-                    .padding(.horizontal, 14).padding(.vertical, 8)
-                    .floatingSurface(in: Capsule())
-                    .padding(.top, 12)
-                    .transition(.arrive(from: .top, reduceMotion: reduceMotion))
+                HStack(spacing: 12) {
+                    Text(n.text)
+                    if n.undo != nil {
+                        Button("Undo") { app.undoNotice() }
+                            .buttonStyle(.link)
+                            .fontWeight(.semibold)
+                    }
+                }
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .floatingSurface(in: Capsule())
+                .padding(.top, 12)
+                .transition(.arrive(from: .top, reduceMotion: reduceMotion))
             }
         }
         .animation(Motion.standard(reduceMotion: reduceMotion), value: app.notice)
@@ -85,10 +92,12 @@ struct Sidebar: View {
         .safeAreaInset(edge: .bottom) {
             HStack(spacing: 6) {
                 Circle().fill(app.llmStatus?.ok == true ? .green : .orange).frame(width: 8, height: 8)
+                    .accessibilityHidden(true)
                 Text(app.llmStatus?.ok == true ? "Local · \(app.settings.ollamaModel)" : (app.llmStatus?.message ?? "Checking model…"))
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             .padding(10)
+            .accessibilityElement(children: .combine)
             .help(app.llmStatus?.hint ?? "Ahiru is using a model on this Mac. Nothing leaves your computer.")
         }
     }

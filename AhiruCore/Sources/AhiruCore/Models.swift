@@ -162,6 +162,8 @@ public struct Message: Codable, Hashable, Identifiable, Sendable {
     public var provider: String?
     public var local: Bool?
     public var memoryProposal: MemoryProposal?
+    /// On a student's reply to a fresh problem: what the answer check found.
+    public var answerCheck: AnswerCheck?
     public init(id: String, role: String, text: String, signal: String? = nil, at: String = nowISO()) {
         self.id = id; self.role = role; self.text = text; self.signal = signal; self.at = at
     }
@@ -219,6 +221,8 @@ public struct StudyThread: Codable, Hashable, Identifiable, Sendable {
     public var approaches: [Approach]
     public var evidence: [Evidence]
     public var sideTrips: [SideTrip]?
+    /// The session problem's answer, worked out once when the student first asks for it (never shown by itself).
+    public var solution: ProblemSolution?
 
     public init(goal: String, title: String? = nil, lectureId: String? = nil, parentId: String? = nil, branchFromMessageId: String? = nil, origin: Origin) {
         id = newId("t")

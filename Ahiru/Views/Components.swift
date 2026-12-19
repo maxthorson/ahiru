@@ -27,24 +27,32 @@ enum Provenance {
 struct ProvenanceBadge: View {
     let kind: Provenance
     init(_ kind: Provenance) { self.kind = kind }
-    var body: some View {
-        Text(kind.label)
-            .font(.caption2.weight(.semibold))
-            .padding(.horizontal, 6).padding(.vertical, 1)
-            .background(kind.color.opacity(0.15), in: Capsule())
-            .foregroundStyle(kind.color)
-    }
+    var body: some View { Chip(text: kind.label, color: kind.color, font: .caption2.weight(.semibold)) }
 }
 
 struct Tag: View {
     let text: String
     var color: Color = .secondary
+    var body: some View { Chip(text: text, color: color, font: .caption.weight(.semibold)) }
+}
+
+/// A small labeled capsule. With Increase Contrast the text turns primary and the capsule gets
+/// a colored edge, so the label stays readable on any tint.
+private struct Chip: View {
+    let text: String
+    let color: Color
+    let font: Font
+    @Environment(\.colorSchemeContrast) private var contrast
     var body: some View {
+        let high = contrast == .increased
         Text(text)
-            .font(.caption.weight(.semibold))
+            .font(font)
             .padding(.horizontal, 7).padding(.vertical, 1)
-            .background(color.opacity(0.15), in: Capsule())
-            .foregroundStyle(color)
+            .background(color.opacity(high ? 0.2 : 0.15), in: Capsule())
+            .overlay { if high { Capsule().strokeBorder(color) } }
+            // Pure orange/green text on a pale tint is too faint in light mode; leaning toward
+            // the primary text color fixes that (and brightens it in dark mode).
+            .foregroundStyle(high ? AnyShapeStyle(.primary) : AnyShapeStyle(color.mix(with: .primary, by: 0.35)))
     }
 }
 
@@ -60,8 +68,18 @@ struct Card<Content: View>: View {
         VStack(alignment: .leading, spacing: 8) { content }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(tint.map { $0.opacity(0.10) } ?? Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator.opacity(tint == nil ? 0.6 : 0)))
+            .modifier(CardBackground(tint: tint))
+    }
+}
+
+private struct CardBackground: ViewModifier {
+    let tint: Color?
+    func body(content: Content) -> some View {
+        if let tint {
+            content.tintedSurface(tint, strength: 0.10)
+        } else {
+            content.plainSurface()
+        }
     }
 }
 
@@ -84,7 +102,7 @@ struct LectureQuote: View {
             }
         }
         .padding(8)
-        .background(.blue.opacity(0.07), in: RoundedRectangle(cornerRadius: 6))
+        .tintedSurface(.blue, radius: Radius.small, strength: 0.07)
     }
 }
 
@@ -131,7 +149,7 @@ struct MarkdownText: View {
                         .font(.system(.body, design: .monospaced))
                         .padding(8)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 6))
+                        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
                 case .prose(let p):
                     Text(attributed(p)).fixedSize(horizontal: false, vertical: true)
                 }

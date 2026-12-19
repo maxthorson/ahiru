@@ -52,3 +52,73 @@ struct FloatingSurface<S: InsettableShape>: ViewModifier {
 extension View {
     func floatingSurface<S: InsettableShape>(in shape: S) -> some View { modifier(FloatingSurface(shape: shape)) }
 }
+
+/// Corner radii. Small things (quotes, inputs, highlights) and containers (cards, bubbles).
+enum Radius {
+    static let small: CGFloat = 6
+    static let card: CGFloat = 10
+}
+
+/// A softly tinted background (banners, quotes, notes from Ahiru). With Increase Contrast the
+/// tint gets a solid edge so the shape still reads.
+struct TintedSurface: ViewModifier {
+    let color: Color
+    var radius: CGFloat = Radius.card
+    var strength: Double = 0.12
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        content
+            .background(color.opacity(contrast == .increased ? strength * 1.6 : strength), in: shape)
+            .overlay {
+                if contrast == .increased { shape.strokeBorder(color.opacity(0.8)) }
+            }
+    }
+}
+
+extension View {
+    func tintedSurface(_ color: Color, radius: CGFloat = Radius.card, strength: Double = 0.12) -> some View {
+        modifier(TintedSurface(color: color, radius: radius, strength: strength))
+    }
+}
+
+/// For whole rows that act as one button (e.g. "Pick up where you left off"): highlights on
+/// hover, and darkens the instant it's pressed.
+struct RowButtonStyle: ButtonStyle {
+    @State private var hovering = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.vertical, 6).padding(.horizontal, 8)
+            .background(
+                Color.primary.opacity(configuration.isPressed ? 0.10 : hovering ? 0.05 : 0),
+                in: RoundedRectangle(cornerRadius: Radius.small, style: .continuous)
+            )
+            .contentShape(Rectangle())
+            .onHover { hovering = $0 }
+            .animation(Motion.press, value: configuration.isPressed)
+    }
+}
+
+extension Motion {
+    /// Press feedback: fast enough to feel instant.
+    static let press = Animation.spring(duration: 0.15, bounce: 0)
+}
+
+/// The neutral raised surface for cards and Ahiru's messages. Gets a stronger edge with
+/// Increase Contrast.
+struct PlainSurface: ViewModifier {
+    var radius: CGFloat = Radius.card
+    @Environment(\.colorSchemeContrast) private var contrast
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        content
+            .background(Color(nsColor: .controlBackgroundColor), in: shape)
+            .overlay(shape.strokeBorder(contrast == .increased ? AnyShapeStyle(Color.primary.opacity(0.5)) : AnyShapeStyle(.separator.opacity(0.6))))
+    }
+}
+
+extension View {
+    func plainSurface(radius: CGFloat = Radius.card) -> some View { modifier(PlainSurface(radius: radius)) }
+}
