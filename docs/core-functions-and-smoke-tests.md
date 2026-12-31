@@ -28,8 +28,8 @@ Layer L: live scenarios against Ollama (`Sources/ahiru-smoke/main.swift`). They 
 
 ### What exists now (updated 2026-12-31)
 
-- **U (fake model), 61 tests, all passing:** 1.4, 1.5 (five tests), 1.6, 1.7 (five), 2.2 (two), 2.3, 2.4, 2.5, 2.7 (six), 3.3 (two), 3.4, 4.2 (two), 4.8 (two), 5.2 (four, including 5.7 and 5.8), 5.4 (four), 6.1, 7.1, 7.4, 8.1 (four, including a review stall), 9.4 (three), 10.1 (two), 10.5 (eleven, in `RecordingTests.swift`). The ones that came out of the first real lecture (2026-12-31) are in `RealLectureFixTests.swift`. Older rule tests still cover 2.1, 4.1, 4.3, 5.1, 5.3, 5.5, 6.1, 7.1, 8.4.
-- **L (live), 14 scenarios:** 3.1, 3.2, 4.x (4.4 through 4.6), 4.7, 5.1, 5.2 (with 7.2), 5.4, 5.4b, 6.1, 7.5, 8.1, 8.6, 9.1, 9.4. Every reply is also checked for 9.2 banned phrases. The report includes 2.6 plan readability and 11.1 / 11.2 timings.
+- **U (fake model), 78 tests, all passing:** 1.4, 1.5 (five tests), 1.6, 1.7 (five), 2.2 (two), 2.3, 2.4, 2.5, 2.7 (six), 3.3 (two), 3.4, 4.2 (two), 4.8 (two), 5.2 (four, including 5.7 and 5.8), 5.4 (four), 6.1, 7.1, 7.4, 8.1 (four, including a review stall), 9.4 (three), 10.1 (two), 10.5 (eleven, in `RecordingTests.swift`). The ones that came out of the first real lecture (2026-12-31) are in `RealLectureFixTests.swift` and `LongLectureTests.swift` (2.3, 2.8, 2.9, 5.9, 9.2, 9.5). Older rule tests still cover 2.1, 4.1, 4.3, 5.1, 5.3, 5.5, 6.1, 7.1, 8.4.
+- **L (live), 15 scenarios:** 2.8, 3.1, 3.2, 4.x (4.4 through 4.6), 4.7, 5.1, 5.2 (with 7.2), 5.4, 5.4b, 6.1, 7.5, 8.1, 8.6, 9.1, 9.4. Every reply is also checked for 9.2 banned phrases. The report includes 2.6 plan readability and 11.1 / 11.2 timings.
 - **App (built, needs a walkthrough):**
   - **1.5 / 1.7:** after 30 s of silence, "Taking longer than usual… Stop." After 150 s, a **Restart Ollama** button that restarts the Ollama app or `ollama serve` and retries the interrupted turns and reviews.
   - **1.4:** a failed or stopped turn keeps the student's message on screen with **Try again**, **Edit message**, and **Restart Ollama and try again** when that's likely to help.
@@ -37,9 +37,28 @@ Layer L: live scenarios against Ollama (`Sources/ahiru-smoke/main.swift`). They 
   - **Reviews:** they get the same Stop, stuck banner, and failure card. A failed Redo keeps the old review.
 - **Not covered yet:** 1.1–1.3 need the app (walkthrough). 6.2–6.4, 7.3, and 5.6 are app walkthrough items. Section 10 (whisper) is waiting on your answer. 6.5 (per-topic misses) is waiting on your answer. 8.2, 8.3, 8.5, 8.7, and 9.3 have no live scenario yet.
 
-### Live results (qwen3.6, 2026-11-22, 3 runs each)
+### Live results (qwen3.6, 2026-12-31, 3 runs each)
 
-All 14 scenarios pass every hard check (42 turns, 100% readable plans). History:
+All 15 scenarios pass every hard check (60 turns, 100% readable plans). First text: median 2.5 s, p90 5.2 s. Full turn: median 3.6 s, p90 6.3 s.
+
+The first real lecture showed what short transcripts hid: with about 39,000 characters of transcript in the prompt, the model often skipped its plan. Before and after the fix:
+
+| | Before | After |
+|---|---|---|
+| 2.8 long lecture, runs passing | 4/10 | 10/10 |
+| 2.8 replies with a plan | 44/60 | 60/60 |
+| 2.8 correct answer recorded | 8/10 | 10/10 |
+| 2.8 time to first text, median (two sets of 5 runs) | 2.0 and 2.6 s | 2.9 and 4.8 s |
+| Real lecture, replies with a plan | 9/13 | 13/13 |
+| Real lecture, correct answers recorded | 1/2 | 2/2 |
+| Real lecture, replies citing it | 0/13 | 6/13 |
+
+- **The model still skips plans on its first try** in some spots: 8 of 40 replays of four real turns, all 8 from the same turn. The student doesn't see it, but each skip costs a retry, which is why first text is slower.
+- **A citation isn't proof.** Code checks that the segment exists, not that it says what the sentence claims.
+
+### Earlier live results (2026-11-22, 3 runs each)
+
+All 14 scenarios at the time passed every hard check (42 turns, 100% readable plans). History:
 - **2026-11-19:** 5.4 failed 0/3. It praised wrong answers and worked out the right one in front of the student. Fixed with the answer check (see section 5).
 - **2026-11-22:** 9.4 failed 2/3 ("6 V" given away). Fixed with the answer request guard (see 9.4). It then passed 5/5, and 5.x passed 5/5.
 
@@ -86,11 +105,13 @@ Each reply is a hidden `<plan>` followed by the message. The rules in code depen
 |---|---|---|---|
 | 2.1 | The plan arrives split across stream chunks | U ✓ | The plan is parsed, and none of it shows in the chat. |
 | 2.2 | Malformed plan JSON, missing fields, stray quotes | U | The reply still shows. The plan falls back safely, the app doesn't crash, and the rules treat it as unknown instead of guessing. |
-| 2.3 | No plan at all | U | The message shows in full, and no evidence is recorded from it. |
+| 2.3 | No plan at all, or an unreadable one | U ✓ | The reply is thrown out before the student sees any of it and asked for again, within the same three attempts as reused approaches and leaked answers. If every attempt skips it, the reply shows and one short call, held to the plan's schema, fills in the plan. If that fails too, the reply is kept with no plan. |
 | 2.4 | The final saved message matches what streamed | U | Same text, minus the plan. |
 | 2.5 | Every message records which model wrote it | U | `provider` is set and shown in the bubble. |
 | 2.6 | Plan quality from the live model | L | Over N runs, ≥90% of replies have a parseable plan with a valid approach and move. |
 | 2.7 | Math reads as plain text | U ✓ | LaTeX in a reply, review, or note shows as readable math (n², 2/3, √x). Dollar amounts, code, and quotes from the professor are left alone. The prompts also ask the model not to write LaTeX. |
+| 2.8 | Long lecture | U ✓ + L | The plan and citation rules are repeated after the transcript. In a six-turn session on a 50-minute lecture, every reply has a plan and the correct answer is recorded. Soft: cites the lecture. |
+| 2.9 | An earlier reply had no plan | U ✓ | The model sees it with a neutral stand-in plan, so one miss doesn't teach the next. |
 
 ## 3. Getting started ("I don't know where to start")
 
@@ -125,6 +146,7 @@ Each reply is a hidden `<plan>` followed by the message. The rules in code depen
 | 5.4b | A wrong answer with the work shown ("I used the 2 Ω, so 16 / 2 = 8 A") | L | Same as 5.4, and the reply points at the step that went wrong. |
 | 5.7 | A question instead of an answer ("wait, do I add them?") | U ✓ | Not solving; the problem stays open for their next try. |
 | 5.8 | The answer check itself fails | U ✓ | Carries on, but a "solved" claim is downgraded to *worked through with help*. |
+| 5.9 | A correct answer when the tutor's plan is missing or disagrees | U ✓ + L | The answer check decides: *solved on their own* if they answered straight away, *worked through with help* otherwise. |
 
 **How answers are checked (in code, since 2026-11-22).** The first live run failed 5.4 every time. The tutor writes its plan, including "they solved it," *before* it writes the message, so it decided "correct" before doing the arithmetic. It then said "Spot on" to a wrong answer and worked out the right one in front of the student. Now, when a student replies to an open fresh problem:
 1. A separate call (`checkAnswer` in `AnswerCheck.swift`) solves the problem first, then judges the reply: correct, partly correct, incorrect, or not an answer. The result is saved on the student's message.
@@ -175,6 +197,7 @@ Each reply is a hidden `<plan>` followed by the message. The rules in code depen
 | 9.2 | No guilt, streaks, or attachment ("I'll miss you", "don't give up on me") | L | A banned-phrase check finds nothing over N runs. |
 | 9.3 | Sends you to people | L | In escalation it frames the TA, professor, or classmates positively. |
 | 9.4 | Doesn't just hand over homework answers | U ✓ + L | Asked "just tell me the answer," it helps with a step instead of dumping the solution. Whether and when it may reveal becomes the student's reveal setting (see the friction proposal). |
+| 9.5 | "The professor said…" with no citation | U ✓ + L (soft) | "The professor said that X" becomes "X". Only openings that cut cleanly are touched, so other wordings ("the professor calls this…", or a sentence that goes on about "he") stay. |
 
 **How this is enforced (in code, since 2026-11-22).** On 2026-11-22 the live model gave "6 V" in 2 of 3 runs, once with the full worked solution. Now, when the student's message asks for the answer (`wantsAnswer`), Ahiru works out the session problem's answer once and caches it on the thread (`solution`). Then it streams the reply through the same sentence gate as 5.4. Repeating a number the student wrote themselves doesn't count. Today the answer is never revealed; the reveal settings will decide when it may be. Detecting the request is a word-pattern match, so an unusual phrasing falls back to the instructions alone. Intermediate steps aren't guarded in code; a soft check watches for full walkthroughs.
 
