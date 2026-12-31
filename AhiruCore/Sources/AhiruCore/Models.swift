@@ -322,3 +322,21 @@ public func parseISO(_ s: String?) -> Date? {
     guard let s else { return nil }
     return isoFormatter.date(from: s) ?? ISO8601DateFormatter().date(from: s)
 }
+
+extension Lecture {
+    /// Where a recording sits on the class clock: seconds from "Start class" to the first audio.
+    /// 0 when there's no class running to line up with.
+    public func recordingOffset(audioStartedAt: Date) -> Double {
+        guard isCapturing, let began = parseISO(capture?.startedAt) else { return 0 }
+        return max(0, audioStartedAt.timeIntervalSince(began))
+    }
+
+    /// The student's first message when they choose to study a moment they marked. The segment
+    /// id becomes a link to that part of the lecture.
+    public func studyMessage(for mark: Mark) -> String {
+        let what = mark.kind == .lost ? "I got lost" : "I had a question"
+        let note = mark.text.isEmpty ? "." : ": “\(mark.text)”."
+        let link = segment(at: mark.t).map { " Here’s that moment: [\($0.id)]" } ?? ""
+        return "At \(formatTime(mark.t)) in lecture \(what)\(note)\(link)"
+    }
+}

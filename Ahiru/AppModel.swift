@@ -34,12 +34,6 @@ enum ModelJob {
     static func review(_ lectureId: String) -> String { "review:\(lectureId)" }
 }
 
-/// When to tell the student a model looks stuck (seconds since it last produced anything).
-enum StallTiming {
-    static let slow: TimeInterval = 30
-    static let offerRestart: TimeInterval = 150
-}
-
 enum RestartState: Equatable {
     case idle, restarting
     case failed(String)
@@ -243,11 +237,14 @@ final class AppModel {
 
     func startRecording(_ id: String) async {
         guard let l = lecture(id) else { return }
-        let offset = l.isCapturing ? elapsed(l) : 0
         store.removeAudio(id)
         do {
             try await recorder.start(lectureId: id, url: store.audioURL(id, ext: "caf"))
-            modifyLecture(id) { $0.audio = AudioInfo(ext: "caf", startOffset: offset) }
+            modifyLecture(id) { $0.audio = AudioInfo(ext: "caf", startOffset: l.recordingOffset(audioStartedAt: recorder.startedAt ?? Date())) }
+            // Line the transcript up with the marks: count from the first audio, not from the click.
+            if let began = await recorder.audioStart() {
+                modifyLecture(id) { $0.audio?.startOffset = l.recordingOffset(audioStartedAt: began) }
+            }
         } catch { show(error) }
     }
 
@@ -372,12 +369,8 @@ final class AppModel {
     func cancel(_ key: String) { jobs[key]?.cancel() }
 
     private func failure(text: String, signal: String?, _ error: Error) -> FailedTurn {
-        if error is CancellationError {
-            return FailedTurn(text: text, signal: signal, message: "You stopped this reply.", offerRestart: false)
-        }
-        let kind = (error as? LLMError)?.kind
-        return FailedTurn(text: text, signal: signal, message: error.localizedDescription,
-                          offerRestart: kind == .unreachable || kind == .stalled)
+        let why = Interruption(error, restarting: restart == .restarting)
+        return FailedTurn(text: text, signal: signal, message: why.message, offerRestart: why.offerRestart)
     }
 
     // MARK: restarting the local model

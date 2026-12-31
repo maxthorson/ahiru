@@ -33,6 +33,23 @@ final class Recorder {
         isRecording = true
     }
 
+    /// Waits until the microphone is really delivering audio, then returns when that began.
+    /// Opening a microphone can take seconds, and the recording has nothing in it until then.
+    /// Returns nil if the recording was stopped first or no audio arrived within 10 seconds.
+    func audioStart() async -> Date? {
+        guard let r = recorder else { return nil }
+        for _ in 0..<500 {
+            guard recorder === r else { return nil }
+            let recorded = r.currentTime
+            if recorded > 0 {
+                startedAt = Date(timeIntervalSinceNow: -recorded)
+                return startedAt
+            }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return nil
+    }
+
     /// Stops and returns the file size in bytes.
     @discardableResult
     func stop() -> Int? {

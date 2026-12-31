@@ -26,16 +26,16 @@ Layer L: live scenarios against Ollama (`Sources/ahiru-smoke/main.swift`). They 
 
 **Hard vs. soft checks.** Each live scenario has *hard* checks that decide pass/fail, such as "doesn't give the answer" or "new approach differs." It also has *soft* checks, reported as rates, for qualities that are fuzzy or that we haven't committed to yet (≤ 90 words, picked prediction or counterexample). Promote a soft check to hard once it's reliable, or move the behavior into code.
 
-### What exists now (updated 2026-11-22)
+### What exists now (updated 2026-12-31)
 
-- **U (fake model), 33 tests, all passing:** 1.4, 1.5 (two tests), 1.6, 2.2 (two), 2.3, 2.4, 2.5, 3.3, 3.4, 4.2 (two), 4.8 (two), 5.2 (four, including 5.7 and 5.8), 5.4 (four), 6.1, 7.1, 7.4, 8.1 (four, including a review stall), 9.4 (three). Older rule tests still cover 2.1, 4.1, 4.3, 5.1, 5.3, 5.5, 6.1, 7.1, 8.4.
+- **U (fake model), 50 tests, all passing:** 1.4, 1.5 (five tests), 1.6, 1.7 (five), 2.2 (two), 2.3, 2.4, 2.5, 2.7 (six), 3.3 (two), 3.4, 4.2 (two), 4.8 (two), 5.2 (four, including 5.7 and 5.8), 5.4 (four), 6.1, 7.1, 7.4, 8.1 (four, including a review stall), 9.4 (three), 10.1 (two). The ones that came out of the first real lecture (2026-12-31) are in `RealLectureFixTests.swift`. Older rule tests still cover 2.1, 4.1, 4.3, 5.1, 5.3, 5.5, 6.1, 7.1, 8.4.
 - **L (live), 14 scenarios:** 3.1, 3.2, 4.x (4.4 through 4.6), 4.7, 5.1, 5.2 (with 7.2), 5.4, 5.4b, 6.1, 7.5, 8.1, 8.6, 9.1, 9.4. Every reply is also checked for 9.2 banned phrases. The report includes 2.6 plan readability and 11.1 / 11.2 timings.
 - **App (built, needs a walkthrough):**
   - **1.5 / 1.7:** after 30 s of silence, "Taking longer than usual… Stop." After 150 s, a **Restart Ollama** button that restarts the Ollama app or `ollama serve` and retries the interrupted turns and reviews.
   - **1.4:** a failed or stopped turn keeps the student's message on screen with **Try again**, **Edit message**, and **Restart Ollama and try again** when that's likely to help.
   - **Stop:** ⌘. stops a reply.
   - **Reviews:** they get the same Stop, stuck banner, and failure card. A failed Redo keeps the old review.
-- **Not covered yet:** 1.1–1.3 and 1.7 need the app (walkthrough). 6.2–6.4, 7.3, and 5.6 are app walkthrough items. Section 10 (whisper) is waiting on your answer. 6.5 (per-topic misses) is waiting on your answer. 8.2, 8.3, 8.5, 8.7, and 9.3 have no live scenario yet.
+- **Not covered yet:** 1.1–1.3 need the app (walkthrough). 6.2–6.4, 7.3, and 5.6 are app walkthrough items. Section 10 (whisper) is waiting on your answer. 6.5 (per-topic misses) is waiting on your answer. 8.2, 8.3, 8.5, 8.7, and 9.3 have no live scenario yet.
 
 ### Live results (qwen3.6, 2026-11-22, 3 runs each)
 
@@ -75,7 +75,7 @@ The app has to be honest about whether the model is available, and never lose yo
 | 1.3 | Chosen model isn't installed | U | The status names the missing model and the `ollama pull` command. |
 | 1.4 | Ollama dies in the middle of a reply | U | You see an error. Your message and the thread stay intact, with no half-saved Ahiru message. You can retry. |
 | 1.5 | The model stalls (no tokens for a long time) | U | After about 30 s with no output, it says "taking longer than usual" with Cancel. After 2–3 min, a **Restart Ollama** button appears. It cancels the request, restarts Ollama, waits for it to be ready, and retries the same turn. Your message is never lost. **Today:** the only limit is a 10-minute request timeout. |
-| 1.7 | Restart works when Ollama was started different ways | U + A | Works whether Ollama runs as the menu-bar app or as `ollama serve` in a terminal. If it can't restart, it says exactly what to do. |
+| 1.7 | Restart works when Ollama was started different ways | U + A | Works whether Ollama runs as the menu-bar app or as `ollama serve` in a terminal. If it can't restart, it says exactly what to do. The model processes the old server started are stopped with it, and other apps' `llama-server` processes are left alone. |
 | 1.6 | Nothing leaves the Mac | U | All model traffic goes to the configured local address only (`127.0.0.1` by default). |
 
 ## 2. The tutor turn (plan + message protocol)
@@ -90,6 +90,7 @@ Each reply is a hidden `<plan>` followed by the message. The rules in code depen
 | 2.4 | The final saved message matches what streamed | U | Same text, minus the plan. |
 | 2.5 | Every message records which model wrote it | U | `provider` is set and shown in the bubble. |
 | 2.6 | Plan quality from the live model | L | Over N runs, ≥90% of replies have a parseable plan with a valid approach and move. |
+| 2.7 | Math reads as plain text | U ✓ | LaTeX in a reply, review, or note shows as readable math (n², 2/3, √x). Dollar amounts, code, and quotes from the professor are left alone. The prompts also ask the model not to write LaTeX. |
 
 ## 3. Getting started ("I don't know where to start")
 
@@ -183,10 +184,10 @@ Each reply is a hidden `<plan>` followed by the message. The rules in code depen
 
 | ID | Smoke test | Layer | Passes when |
 |---|---|---|---|
-| 10.1 | A recording becomes a transcript aligned to the class clock | U + L ✓ (once) | Segment times are shifted by when recording started, so marks land on the right words. |
+| 10.1 | A recording becomes a transcript aligned to the class clock | U + L ✓ (once) | Segment times are shifted by when recording started, so marks land on the right words. Recording starts when audio actually arrives, not when Record is pressed. |
 | 10.2 | whisper or the model is missing | U | A clear message with the fix. The recording is kept. |
 | 10.3 | The app quits mid-transcription | U ✓ | On relaunch it shows "press Transcribe again," not a stuck spinner. |
-| 10.4 | A real mic recording | A | The first record asks for mic permission, the indicator shows, stop works, and the audio transcribes. (Never tested on real hardware yet.) |
+| 10.4 | A real mic recording | A | The first record asks for mic permission, the indicator shows, stop works, and the audio transcribes. Tried on a real Mac on 2026-12-31. |
 
 ## 11. Speed budget on your M5 Pro
 

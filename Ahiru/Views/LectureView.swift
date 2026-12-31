@@ -39,7 +39,7 @@ struct LectureView: View {
                             }
                         }
                         if !l.hasTranscript { transcriptPanel(l) }
-                        if l.hasTranscript { reviewSection(l, jump: { jump($0, l, proxy) }) }
+                        if l.hasTranscript { reviewSection(l, proxy, jump: { jump($0, l, proxy) }) }
                         marksSection(l, jump: { jump($0, l, proxy) })
                         if let c = l.review?.connection, !c.explanation.isEmpty { connectionCard(c, l) }
 
@@ -116,7 +116,7 @@ struct LectureView: View {
     // MARK: review
 
     @ViewBuilder
-    private func reviewSection(_ l: Lecture, jump: @escaping (String) -> Void) -> some View {
+    private func reviewSection(_ l: Lecture, _ proxy: ScrollViewProxy, jump: @escaping (String) -> Void) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text("Your review").sectionTitle()
             Spacer()
@@ -140,7 +140,11 @@ struct LectureView: View {
                     Spacer()
                     Button("Stop") { app.cancel(ModelJob.review(lectureId)) }.buttonStyle(.link).font(.caption)
                 }
-                ModelWaitBanner(job: ModelJob.review(lectureId))
+                ModelWaitBanner(job: ModelJob.review(lectureId)) { phase in
+                    guard phase == .stuck else { return }
+                    withAnimation(Motion.travel(reduceMotion: reduceMotion)) { proxy.scrollTo("review-wait") }
+                }
+                .id("review-wait")
             }
         } else if let r = l.review {
             HStack(alignment: .firstTextBaseline) { Text(r.summary).font(.title3); ProvenanceBadge(.ahiru) }
@@ -205,7 +209,7 @@ struct LectureView: View {
                         app.startThread(goal: m.text.isEmpty ? "Something confused me in lecture" : m.text,
                                         title: m.text.isEmpty ? "Lost at \(formatTime(m.t))" : m.text, lectureId: lectureId,
                                         origin: Origin(type: "mark", markId: m.id, t: m.t),
-                                        firstMessage: "At \(formatTime(m.t)) in lecture \(m.kind == .lost ? "I got lost" : "I had a question")\(m.text.isEmpty ? "." : ": “\(m.text)”")\(seg.map { " (The professor was saying [\($0.id)].)" } ?? "")")
+                                        firstMessage: l.studyMessage(for: m))
                     }
                     .buttonStyle(.borderedProminent)
                     Button("Save for research") { app.saveQuestion(m.text.isEmpty ? "Lecture moment at \(formatTime(m.t))" : m.text, kind: "research", lectureId: lectureId) }

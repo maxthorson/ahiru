@@ -71,7 +71,10 @@ struct ThreadView: View {
                                         }
                                         if let p = s.plan { WhyNote(plan: p) }
                                         if s.text.isEmpty { ProgressView().controlSize(.small) } else { MarkdownText(text: s.text) }
-                                        ModelWaitBanner(job: ModelJob.turn(threadId))
+                                        ModelWaitBanner(job: ModelJob.turn(threadId)) { _ in
+                                            // The banner grows below the fold; its buttons have to be visible.
+                                            withAnimation(Motion.travel(reduceMotion: reduceMotion)) { proxy.scrollTo("bottom", anchor: .bottom) }
+                                        }
                                     }
                                     .bubble()
                                 } else if let f = app.failedTurns[threadId] {

@@ -17,20 +17,21 @@ enum OllamaControl {
     static func restart(settings: AhiruSettings) async throws {
         let apps = NSRunningApplication.runningApplications(withBundleIdentifier: appBundleID)
         let appWasRunning = !apps.isEmpty
-        let serveWasRunning = pgrep("ollama serve")
+        // Look before stopping anything: once the server is gone, its runners can't be told
+        // apart from another app's llama-server.
+        let running = OllamaProcesses(in: processList())
+        let serveWasRunning = !running.servers.isEmpty
 
         // Stop: ask the app to quit, then end any server and stuck model runners.
         for app in apps { app.terminate() }
         for _ in 0..<20 where apps.contains(where: { !$0.isTerminated }) { try await Task.sleep(for: .milliseconds(250)) }
         for app in apps where !app.isTerminated { app.forceTerminate() }
-        run("/usr/bin/pkill", ["-f", "ollama serve"])
-        run("/usr/bin/pkill", ["-f", "ollama runner"])
+        for p in running.remaining(in: processList()) { kill(p.pid, SIGTERM) }
         try await Task.sleep(for: .seconds(1))
-        if pgrep("ollama serve") || pgrep("ollama runner") {
-            run("/usr/bin/pkill", ["-9", "-f", "ollama serve"])
-            run("/usr/bin/pkill", ["-9", "-f", "ollama runner"])
-            try await Task.sleep(for: .milliseconds(500))
-        }
+        // Anything frozen ignores that, so end it for certain.
+        let stuck = running.remaining(in: processList())
+        for p in stuck { kill(p.pid, SIGKILL) }
+        if !stuck.isEmpty { try await Task.sleep(for: .milliseconds(500)) }
 
         // Start again the same way it was running.
         let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: appBundleID)
@@ -69,15 +70,15 @@ enum OllamaControl {
         try p.run()
     }
 
-    private static func pgrep(_ pattern: String) -> Bool { run("/usr/bin/pgrep", ["-f", pattern]) == 0 }
-
-    @discardableResult
-    private static func run(_ path: String, _ args: [String]) -> Int32 {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: path)
-        p.arguments = args
-        p.standardOutput = FileHandle.nullDevice
+    private static func processList() -> [ProcessRow] {
+        let p = Process(), out = Pipe()
+        p.executableURL = URL(fileURLWithPath: "/bin/ps")
+        p.arguments = ["-axww", "-o", "pid=,ppid=,command="]
+        p.standardOutput = out
         p.standardError = FileHandle.nullDevice
-        do { try p.run(); p.waitUntilExit(); return p.terminationStatus } catch { return -1 }
+        guard (try? p.run()) != nil else { return [] }
+        let data = out.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        return parseProcessList(String(decoding: data, as: UTF8.self))
     }
 }

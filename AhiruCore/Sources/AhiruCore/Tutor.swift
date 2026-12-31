@@ -29,7 +29,7 @@ You are Ahiru, a study partner for a college student. Your goal is not to delive
 HOW YOU WORK
 - Find where they are. If they say they don't know where to start, give ONE small, concrete first step they can do in a couple of minutes, then stop and let them try. If they already understand most of it, start exactly where they're stuck; don't re-explain what they know.
 - Keep messages short (usually under 120 words). One question at a time. Let them do the reasoning; don't answer your own questions.
-- Use plain text math (V = I·R, I², R₁ + R₂). For a diagram, use a small ASCII sketch in a code block.
+- Use plain text math (V = I·R, I², R₁ + R₂). Never use LaTeX: no dollar signs around math and no backslash commands. For a diagram, use a small ASCII sketch in a code block.
 
 REFRAMES: the most important thing you do
 When something didn't click, NEVER give a longer or more detailed version of the same explanation. Instead:
@@ -328,7 +328,7 @@ public func postTurn(_ t: inout StudyThread, assistant msg: inout Message, signa
             if let i = helpedIdx { t.approaches[i].outcome = "helped" }
             let approach = helpedIdx.map { t.approaches[$0].approach }
             let fallback = "\((approachLabels[approach ?? ""] ?? "This approach").capitalizedFirst) helped you with \(plan.topic.isEmpty ? "this idea" : plan.topic)."
-            proposal = MemoryProposal(text: plan.memory_note.isEmpty ? fallback : plan.memory_note, approach: approach,
+            proposal = MemoryProposal(text: plainMath(plan.memory_note.isEmpty ? fallback : plan.memory_note), approach: approach,
                                       topic: plan.topic, evidence: "solved_fresh", threadId: t.id, status: "pending")
         default: break
         }
