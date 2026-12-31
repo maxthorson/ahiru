@@ -12,6 +12,7 @@ struct CaptureView: View {
     @State private var saveTask: Task<Void, Never>?
     @State private var pendingMark: Mark?
     @State private var quickText = ""
+    @State private var confirmReplace = false
     @FocusState private var focus: Field?
     /// The clock is a display number, bigger than any text style, but it still grows with text size.
     @ScaledMetric(relativeTo: .largeTitle) private var clockSize: CGFloat = 34
@@ -141,9 +142,14 @@ struct CaptureView: View {
             Text("Recording another class").font(.caption).foregroundStyle(.secondary)
         } else {
             VStack(alignment: .trailing, spacing: 2) {
-                Button { Task { await app.startRecording(lectureId) } } label: { Label("Record audio", systemImage: "mic") }
+                Button {
+                    if l.audio != nil { confirmReplace = true } else { Task { await app.startRecording(lectureId) } }
+                } label: { Label("Record audio", systemImage: "mic") }
                     .buttonStyle(.bordered)
                     .help("Only record where your professor and school allow it")
+                    .confirmationDialog("Replace the recording you have?", isPresented: $confirmReplace) {
+                        Button("Record again", role: .destructive) { Task { await app.startRecording(lectureId) } }
+                    } message: { Text("After 10 seconds, the new recording replaces it. This can’t be undone.") }
                 Text(l.audio != nil ? "Recording again replaces the saved audio" : "Only where recording is permitted")
                     .font(.caption).foregroundStyle(.secondary)
             }

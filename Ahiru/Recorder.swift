@@ -51,6 +51,15 @@ final class Recorder: AudioCapture {
         return .silent
     }
 
+    func keepsRecording(for seconds: TimeInterval) async -> Bool {
+        guard let r = recorder else { return false }
+        while r.currentTime < seconds {
+            try? await Task.sleep(for: .milliseconds(20))
+            guard recorder === r else { return false }
+        }
+        return true
+    }
+
     func cancel() { stop() }
 
     /// Stops and returns the file and its size in bytes.

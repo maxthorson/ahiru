@@ -251,6 +251,9 @@ final class AppModel {
     func stopRecording() {
         guard let id = recorder.lectureId, let ended = recorder.stop() else { return }
         modifyLecture(id) { $0.recordingEnded(url: ended.url, bytes: ended.bytes) }
+        if let l = lecture(id), let kept = store.audioURL(l), kept.lastPathComponent != ended.url.lastPathComponent {
+            flash("Stopped early. Your earlier recording is still here.")
+        }
     }
 
     func deleteRecording(_ id: String) {

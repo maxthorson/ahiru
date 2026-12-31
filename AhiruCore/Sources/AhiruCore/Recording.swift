@@ -15,10 +15,16 @@ public enum AudioArrival: Equatable, Sendable {
 @MainActor public protocol AudioCapture: AnyObject {
     func start(lectureId: String, url: URL) async throws
     func audioArrival() async -> AudioArrival
+    /// True once the recording has run this long, false if it was stopped sooner.
+    func keepsRecording(for seconds: TimeInterval) async -> Bool
     func cancel()
 }
 
-/// Starts a recording and, once audio is really arriving, makes it the class's recording.
+/// How long a new recording runs before it replaces the one the class already has.
+public let replaceRecordingAfter: TimeInterval = 10
+
+/// Starts a recording and, once audio is really arriving, makes it the class's recording. If
+/// the class already has one, the new one must also run for `replaceRecordingAfter` seconds.
 /// Until then the class keeps the recording it already had, on disk and in its details, so a
 /// refused permission, a dead microphone, an early Stop, or a crash can't lose it.
 ///
@@ -43,6 +49,7 @@ public func beginRecording(_ id: String, store: Store, mic: some AudioCapture, c
         mic.cancel()
         throw AhiruError("No sound came from the microphone, so nothing was recorded.\(before.audio == nil ? "" : " Your earlier recording is still here.") Check the microphone in System Settings → Sound → Input, then try again.")
     case .began(let began):
+        if before.audio != nil, await !mic.keepsRecording(for: replaceRecordingAfter) { return nil }
         guard var l = stillWanted() else { mic.cancel(); return nil }
         l.audio = AudioInfo(ext: url.pathExtension, file: url.lastPathComponent,
                             startOffset: l.recordingOffset(audioStartedAt: began), startedAt: isoString(began))

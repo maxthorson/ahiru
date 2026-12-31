@@ -21,6 +21,12 @@ private final class FakeMic: AudioCapture {
         if writes { try Data("new audio".utf8).write(to: url) }
     }
     func audioArrival() async -> AudioArrival { whileWaiting(); return arrival }
+    /// How long the new recording lasts before Stop. Long enough by default.
+    var lasts: TimeInterval = .infinity
+    /// Runs while the new recording is still too short to replace the old one.
+    var whileShort: () -> Void = {}
+    private(set) var asked: TimeInterval?
+    func keepsRecording(for seconds: TimeInterval) async -> Bool { asked = seconds; whileShort(); return lasts >= seconds }
     func cancel() { cancelled = true }
 }
 
@@ -142,6 +148,43 @@ final class RecordingTests: XCTestCase {
         ended.recordingEnded(url: try XCTUnwrap(mic.url), bytes: 42)
         XCTAssertEqual(ended.audio?.bytes, 42)
         XCTAssertNotNil(ended.audio?.endedAt)
+    }
+
+    /// Stop and Record share a spot, so a double-click on Stop starts a new recording.
+    func test_10_5_stoppingSoonAfterAudioArrivesKeepsTheOldRecording() async throws {
+        mic.lasts = 0.3
+        mic.whileShort = { [self] in
+            XCTAssertEqual(store.lecture(saved.id)?.audio, saved.audio, "still the class's recording")
+            var l = store.lecture(saved.id)!
+            l.recordingEnded(url: mic.url!, bytes: 13)
+            _ = try? store.save(l)
+        }
+        let result = try await record()
+        XCTAssertNil(result)
+        XCTAssertEqual(mic.asked, replaceRecordingAfter)
+        try assertOldRecordingUntouched()
+    }
+
+    func test_10_5_classEndedWhileTheNewRecordingIsShortKeepsTheOldOne() async throws {
+        mic.whileShort = { [self] in
+            var l = store.lecture(saved.id)!
+            l.capture?.endedAt = nowISO()
+            _ = try? store.save(l)
+        }
+        let result = try await record()
+        XCTAssertNil(result)
+        XCTAssertTrue(mic.cancelled)
+        try assertOldRecordingUntouched()
+    }
+
+    func test_10_5_aShortFirstRecordingIsKept() async throws {
+        store.removeAudio(saved.id)
+        saved.audio = nil
+        try store.save(saved)
+        mic.lasts = 0.3
+        let result = try await record()
+        XCTAssertNotNil(result?.audio)
+        XCTAssertNil(mic.asked, "there is nothing to protect, so nothing to wait for")
     }
 
     func test_10_5_oldAudioStaysIfTheNewDetailsCannotBeSaved() async throws {
