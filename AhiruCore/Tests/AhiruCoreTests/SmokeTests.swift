@@ -67,7 +67,8 @@ final class SmokeTests: XCTestCase {
     // MARK: 2. The tutor turn protocol
 
     func test_2_2_malformedPlanStillShowsTheReplyAndRecordsNothing() async throws {
-        let fake = FakeLLM([.reply("<plan>{\"student_state\": \"solved_fresh_independently\", oops</plan>\nTry drawing the loop first.")])
+        let bad = FakeLLM.Step.reply("<plan>{\"student_state\": \"solved_fresh_independently\", oops</plan>\nTry drawing the loop first.")
+        let fake = FakeLLM([bad, bad, bad, .reply("not JSON")]) // every attempt, and the separate plan call
         let t = try await turn(homework(), "Help", fake)
         XCTAssertEqual(t.messages.last?.text, "Try drawing the loop first.")
         XCTAssertNil(t.messages.last?.plan)
@@ -83,7 +84,8 @@ final class SmokeTests: XCTestCase {
     }
 
     func test_2_3_noPlanShowsTheWholeMessage() async throws {
-        let fake = FakeLLM([.reply("Sure! Start by labeling each resistor.")])
+        let bare = FakeLLM.Step.reply("Sure! Start by labeling each resistor.")
+        let fake = FakeLLM([bare, bare, bare, .reply("not JSON")])
         let t = try await turn(homework(), "Help", fake)
         XCTAssertEqual(t.messages.last?.text, "Sure! Start by labeling each resistor.")
         XCTAssertTrue(t.evidence.isEmpty)

@@ -204,7 +204,9 @@ public func historyForModel(_ t: StudyThread) -> [ChatMessage] {
     let enc = JSONEncoder()
     enc.outputFormatting = .sortedKeys
     return t.messages.map { m in
-        if m.role == "assistant", let p = m.plan, let d = try? enc.encode(p), let j = String(data: d, encoding: .utf8) {
+        // An earlier reply without a plan would show the model that plans are optional, so it
+        // gets a stand-in that claims nothing about the student.
+        if m.role == "assistant", let p = m.plan ?? parsePlan("{}"), let d = try? enc.encode(p), let j = String(data: d, encoding: .utf8) {
             return ChatMessage(role: "assistant", content: "<plan>\n\(j)\n</plan>\n\(m.text)")
         }
         return ChatMessage(role: m.role, content: m.text)
@@ -371,9 +373,41 @@ public enum TutorEvent: Sendable {
     case retrying
 }
 
+let planSchema: [String: Any] = {
+    let s: [String: Any] = ["type": "string"]
+    let props: [String: Any] = [
+        "student_state": ["type": "string", "enum": states], "approach": ["type": "string", "enum": approachLabels.keys.sorted()],
+        "their_words": s, "belief": s, "why": s, "move": s, "fresh_problem": ["type": "boolean"],
+        "topic": s, "memory_note": s, "prerequisite": s, "ta_question": s,
+    ]
+    return ["type": "object", "properties": props, "required": props.keys.sorted(), "additionalProperties": false]
+}()
+
+/// Every attempt at a reply skipped its plan, so ask for the plan alone, once, about the reply
+/// the student already has. Returns nil if that doesn't work either; the reply is kept anyway.
+func planAfterTheFact(reply: String, student: String, previous: String, client: any LLMClient, idle: Duration,
+                      onChunk: (@Sendable () -> Void)?) async -> Plan? {
+    let system = """
+    A tutor just replied to a college student. Label that reply. You do not talk to either of them.
+    Respond with only a JSON object:
+    - student_state: what the student's message shows, one of: \(states.joined(separator: ", ")). Saying "that makes sense" is said_understood, not solving.
+    - approach: how the tutor's reply explains it, one of: \(approachLabels.keys.sorted().joined(separator: ", ")).
+    - fresh_problem: true only if the tutor's reply ends with a new problem for the student to solve.
+    - topic: short name of the idea being learned.
+    - move: one of: first_step, diagnose, reframe, connect, fresh_problem, feedback, offer_options, answer, encourage.
+    - their_words: a short quote from the student's message, or empty. belief: what they seem to believe, or empty. why: one short sentence on why the approach fits.
+    - memory_note, prerequisite, ta_question: empty.
+    """
+    let user = "TUTOR BEFORE:\n\(previous.isEmpty ? "(nothing yet)" : previous)\n\nSTUDENT:\n\(student)\n\nTUTOR'S REPLY (label this):\n\(reply)"
+    let text = try? await client.complete(system: system, messages: [ChatMessage(role: "user", content: user)], format: planSchema,
+                                          idle: min(idle, .seconds(30)), onChunk: onChunk)
+    return text.flatMap(parsePlan)
+}
+
 /// Run one tutor turn: add the student's message, stream Ahiru's reply, and update the
-/// thread's evidence. If the model reuses an approach that already didn't click, the reply
-/// is discarded before the student sees any of it and regenerated (up to twice).
+/// thread's evidence. If the model skips its plan or reuses an approach that already didn't
+/// click, the reply is discarded before the student sees any of it and regenerated. All
+/// reasons to retry share one limit: three attempts per turn.
 public func runTurn(thread: StudyThread, text: String, signal: String?, lecture: Lecture?, memories: [MemoryItem],
                     settings: AhiruSettings, client: any LLMClient, idle: Duration = defaultIdleTimeout,
                     onEvent: @escaping @Sendable (TutorEvent) -> Void) async throws -> StudyThread {
@@ -419,18 +453,19 @@ public func runTurn(thread: StudyThread, text: String, signal: String?, lecture:
     var full = ""
     var plan: Plan?
     var shown: String? // set when the leak gate decided what the student sees
-    var retryReason = "reframe"
+    var skippedPlan = false, reusedApproach = false, leaked = false // what went wrong on earlier attempts
     for attempt in 0..<3 {
         var messages = historyForModel(t)
         if attempt > 0 {
-            let nudge: String
-            if retryReason == "leak", let hidden {
-                nudge = hidden.nudge
-            } else {
-                nudge = attempt == 1
+            var nudges: [String] = []
+            if leaked, let hidden { nudges.append(hidden.nudge) }
+            if reusedApproach || (skippedPlan && signal == "didnt_click" && strikes(t) < 2) {
+                nudges.append(attempt == 1
                     ? "This must be a reframe using a different approach, one of: \(allowedReframes(t).joined(separator: ", ")). Not \(failedApproaches(t).joined(separator: " or "))."
-                    : "This must be a reframe using the approach \"\(pickReframe(t))\". Set approach to \(pickReframe(t))."
+                    : "This must be a reframe using the approach \"\(pickReframe(t))\". Set approach to \(pickReframe(t)).")
             }
+            if skippedPlan { nudges.append("Your reply must start with <plan>, then the plan's JSON, then </plan>, then your message.") }
+            let nudge = nudges.joined(separator: " ")
             messages[messages.count - 1].content += "\n\n(Note from the Ahiru app, not the student: \(nudge))"
             onEvent(.retrying)
         }
@@ -441,7 +476,10 @@ public func runTurn(thread: StudyThread, text: String, signal: String?, lecture:
         let gate = leakGuard.map { g in SentenceGate(g) { onEvent(.delta($0)) } }
         let splitter = PlanSplitter(
             onPlan: { p in
-                if attempt < 2, reframeViolation(t, plan: p, signal: signal) != nil { rejected = true; return }
+                if attempt < 2 {
+                    if p == nil { skippedPlan = true; rejected = true; return }
+                    if reframeViolation(t, plan: p, signal: signal) != nil { reusedApproach = true; rejected = true; return }
+                }
                 plan = p
                 onEvent(.plan(p))
             },
@@ -454,18 +492,17 @@ public func runTurn(thread: StudyThread, text: String, signal: String?, lecture:
             splitter.push(d)
             if rejected || gate?.leaked == true { break } // stops generation; nothing unsafe reached the student
         }
+        if !rejected { splitter.end() } // a very short reply is only judged here
         if rejected {
-            print("[tutor] attempt \(attempt + 1) reused a failed approach; retrying")
-            retryReason = "reframe"
+            print("[tutor] attempt \(attempt + 1) skipped its plan or reused a failed approach; retrying")
             continue
         }
-        splitter.end()
         if let gate {
             gate.end()
             if gate.leaked {
                 if attempt < 2 {
                     print("[tutor] attempt \(attempt + 1) gave away the answer; retrying")
-                    retryReason = "leak"
+                    leaked = true
                     continue
                 }
                 // Last attempt still gives it away: keep the safe sentences and hand it back to them.
@@ -485,6 +522,11 @@ public func runTurn(thread: StudyThread, text: String, signal: String?, lecture:
         raw = full.replacingOccurrences(of: #"</?plan>"#, with: "", options: .regularExpression)
     }
     let checked = checkCitations(raw.trimmingCharacters(in: .whitespacesAndNewlines), lecture: lecture)
+    if plan == nil {
+        plan = await planAfterTheFact(reply: checked.text, student: body, previous: lastAssistant(t)?.text ?? "",
+                                      client: client, idle: idle, onChunk: { onEvent(.activity) })
+        if let plan { onEvent(.plan(plan)) }
+    }
     var msg = Message(id: newId("a"), role: "assistant", text: checked.text)
     msg.plan = plan
     msg.refs = checked.refs
