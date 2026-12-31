@@ -40,7 +40,8 @@ enum OllamaControl {
             let config = NSWorkspace.OpenConfiguration()
             config.activates = false
             _ = try await NSWorkspace.shared.openApplication(at: appURL, configuration: config)
-        } else if let bin = binaryCandidates.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) {
+        } else if let bin = ([running.serverBinary].compactMap { $0 } + binaryCandidates)
+            .first(where: { FileManager.default.isExecutableFile(atPath: $0) }) {
             try startServe(bin, settings: settings)
         } else {
             throw RestartError("Couldn’t find Ollama on this Mac. Install it from ollama.com, or run: brew install ollama")

@@ -53,6 +53,16 @@ final class RealLectureFixTests: XCTestCase {
         XCTAssertEqual(found.runners.map(\.pid), [77])
     }
 
+    /// A Mac can have two copies of Ollama, and one may not run the student's model.
+    func test_1_7_restartUsesTheCopyThatWasRunning() {
+        let other = "/usr/local/bin/ollama", brew = "/opt/homebrew/bin/ollama"
+        func binary(_ command: String) -> String? { OllamaProcesses(in: parseProcessList("400 1 \(command)")).serverBinary }
+        XCTAssertEqual(binary("\(other) serve"), other)
+        XCTAssertEqual(binary("\(brew) serve"), brew)
+        XCTAssertNil(binary("ollama serve"), "no path to go by")
+        XCTAssertNil(binary("/usr/bin/true"))
+    }
+
     // MARK: 1.5 what a wait or an interruption says
 
     func test_1_5_waitPhases() {

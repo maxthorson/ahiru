@@ -28,10 +28,10 @@ Layer L: live scenarios against Ollama (`Sources/ahiru-smoke/main.swift`). They 
 
 ### What exists now (updated 2026-12-31)
 
-- **U (fake model), 78 tests, all passing:** 1.4, 1.5 (five tests), 1.6, 1.7 (five), 2.2 (two), 2.3, 2.4, 2.5, 2.7 (six), 3.3 (two), 3.4, 4.2 (two), 4.8 (two), 5.2 (four, including 5.7 and 5.8), 5.4 (four), 6.1, 7.1, 7.4, 8.1 (four, including a review stall), 9.4 (three), 10.1 (two), 10.5 (eleven, in `RecordingTests.swift`). The ones that came out of the first real lecture (2026-12-31) are in `RealLectureFixTests.swift` and `LongLectureTests.swift` (2.3, 2.8, 2.9, 5.9, 9.2, 9.5). Older rule tests still cover 2.1, 4.1, 4.3, 5.1, 5.3, 5.5, 6.1, 7.1, 8.4.
+- **U (fake model), 79 tests, all passing:** 1.4, 1.5 (five tests), 1.6, 1.7 (five), 2.2 (two), 2.3, 2.4, 2.5, 2.7 (six), 3.3 (two), 3.4, 4.2 (two), 4.8 (two), 5.2 (four, including 5.7 and 5.8), 5.4 (four), 6.1, 7.1, 7.4, 8.1 (four, including a review stall), 9.4 (three), 10.1 (two), 10.5 (eleven, in `RecordingTests.swift`). The ones that came out of the first real lecture (2026-12-31) are in `RealLectureFixTests.swift` and `LongLectureTests.swift` (2.3, 2.8, 2.9, 5.9, 9.2, 9.5). Older rule tests still cover 2.1, 4.1, 4.3, 5.1, 5.3, 5.5, 6.1, 7.1, 8.4.
 - **L (live), 15 scenarios:** 2.8, 3.1, 3.2, 4.x (4.4 through 4.6), 4.7, 5.1, 5.2 (with 7.2), 5.4, 5.4b, 6.1, 7.5, 8.1, 8.6, 9.1, 9.4. Every reply is also checked for 9.2 banned phrases. The report includes 2.6 plan readability and 11.1 / 11.2 timings.
 - **App (built, needs a walkthrough):**
-  - **1.5 / 1.7:** after 30 s of silence, "Taking longer than usual… Stop." After 150 s, a **Restart Ollama** button that restarts the Ollama app or `ollama serve` and retries the interrupted turns and reviews.
+  - **1.5 / 1.7:** after 30 s of silence, "Taking longer than usual… Stop." After 150 s, a **Restart Ollama** button that restarts the Ollama app or the same copy of `ollama serve` and retries the interrupted turns and reviews.
   - **1.4:** a failed or stopped turn keeps the student's message on screen with **Try again**, **Edit message**, and **Restart Ollama and try again** when that's likely to help.
   - **Stop:** ⌘. stops a reply.
   - **Reviews:** they get the same Stop, stuck banner, and failure card. A failed Redo keeps the old review.

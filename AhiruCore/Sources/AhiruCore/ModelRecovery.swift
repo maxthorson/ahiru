@@ -64,6 +64,11 @@ public struct OllamaProcesses: Equatable, Sendable {
         }
     }
 
+    /// The copy of Ollama that was serving, when its full path is known.
+    public var serverBinary: String? {
+        servers.lazy.compactMap { $0.command.split(separator: " ").first.map(String.init) }.first { $0.hasPrefix("/") }
+    }
+
     /// Which of these are still running in a newer list, plus any that Ollama has started since.
     /// A process number that now belongs to something else doesn't count.
     public func remaining(in now: [ProcessRow]) -> [ProcessRow] {
