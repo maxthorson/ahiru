@@ -192,7 +192,8 @@ final class LongLectureTests: XCTestCase {
 
     func test_9_5_citedAttributionIsKept() {
         for text in ["The professor said that scanning is slow [s12].", "The professor said that scanning is slow. [s12]",
-                     "As the professor noted [s12], scanning is slow."] {
+                     "As the professor noted [s12], scanning is slow.",
+                     "The professor said that the rule is \"Half goes. Then half of that.\" [s12] Clear?"] {
             XCTAssertEqual(removeUnsupportedAttribution(text), text)
         }
     }

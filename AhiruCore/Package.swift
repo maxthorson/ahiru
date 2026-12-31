@@ -14,7 +14,8 @@ let package = Package(
     ],
     targets: [
         .target(name: "AhiruCore", resources: [.copy("Resources/series-circuits.vtt")]),
-        .executableTarget(name: "ahiru-smoke", dependencies: ["AhiruCore"]),
+        .executableTarget(name: "ahiru-smoke", dependencies: ["AhiruCore"],
+                          resources: [.copy("Resources/radioactive-decay.vtt")]),
         .testTarget(name: "AhiruCoreTests", dependencies: ["AhiruCore"]),
     ],
     swiftLanguageModes: [.v5]

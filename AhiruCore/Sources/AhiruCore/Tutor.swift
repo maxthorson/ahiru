@@ -307,7 +307,8 @@ func removeUnsupportedAttribution(_ text: String) -> String {
     for m in re.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
         guard let r = Range(m.range, in: text), let cut = Range(m.range, in: out) else { continue }
         let rest = text[r.upperBound...]
-        let end = rest.firstRange(of: #/[.!?]+(?=\s|$)|\n/#)?.upperBound ?? rest.endIndex
+        // To the end of the sentence, not stopping at a full stop inside a quotation.
+        let end = rest.prefixMatch(of: #/(?:"[^"\n]*"|“[^”\n]*”|[^.!?\n]|[.!?](?!\s|$))*[.!?]*/#)?.range.upperBound ?? rest.endIndex
         // A citation counts if it's in the sentence or right after its full stop.
         if text[r.lowerBound..<end].contains(#/\[s\d/#) || text[end...].prefixMatch(of: #/[ ]?\[s\d/#) != nil { continue }
         out.removeSubrange(cut)
@@ -496,13 +497,13 @@ public func runTurn(thread: StudyThread, text: String, signal: String?, lecture:
         full = ""
         plan = nil
         shown = nil
-        var rejected = false
+        var rejected = false, why = ""
         let gate = leakGuard.map { g in SentenceGate(g) { onEvent(.delta($0)) } }
         let splitter = PlanSplitter(
             onPlan: { p in
                 if attempt < 2 {
-                    if p == nil { skippedPlan = true; rejected = true; return }
-                    if reframeViolation(t, plan: p, signal: signal) != nil { reusedApproach = true; rejected = true; return }
+                    if p == nil { skippedPlan = true; rejected = true; why = "skipped its plan"; return }
+                    if reframeViolation(t, plan: p, signal: signal) != nil { reusedApproach = true; rejected = true; why = "reused a failed approach"; return }
                 }
                 plan = p
                 onEvent(.plan(p))
@@ -518,7 +519,7 @@ public func runTurn(thread: StudyThread, text: String, signal: String?, lecture:
         }
         if !rejected { splitter.end() } // a very short reply is only judged here
         if rejected {
-            print("[tutor] attempt \(attempt + 1) skipped its plan or reused a failed approach; retrying")
+            print("[tutor] attempt \(attempt + 1) \(why); retrying")
             continue
         }
         if let gate {
