@@ -23,6 +23,10 @@ enum Brand {
     /// The bill, darkened until it reads as text.
     static let link = Color(.brandLink)
 
+    /// The deeper cream of the app icon, for the small duck to sit on.
+    static let perch = Color(.brandPerch)
+    static let destructive = Color(.brandDestructive)
+
     // Where a claim came from. Four hues that stay apart from each other and from the bill.
     static let lecture = Color(.brandLecture)
     static let ahiru = Color(.brandAhiru)
@@ -62,10 +66,11 @@ struct BrandLockup: View {
 }
 
 extension View {
-    /// The cream page and cocoa text. Goes on each window's content and on sheets; everything
-    /// inside picks it up through `.primary` and `.secondary`.
+    /// The cream page and cocoa text. Goes on each window's content and on sheets. Only the first
+    /// level is set: macOS fills buttons and dividers with the second, which would turn them solid
+    /// brown. So quieter text asks for `Brand.inkSecondary` (`.secondary` comes out too faint here).
     func brandPage() -> some View {
-        foregroundStyle(Brand.ink, Brand.inkSecondary, Brand.inkSecondary)
+        foregroundStyle(Brand.ink)
             .background(Brand.page, ignoresSafeAreaEdges: .all)
     }
 
@@ -95,12 +100,39 @@ struct ProminentButtonStyle: PrimitiveButtonStyle {
         let label: Color
         @Environment(\.isEnabled) private var isEnabled
         var body: some View {
-            Button(configuration)
-                .buttonStyle(.borderedProminent)
-                .tint(fill)
-                .foregroundStyle(isEnabled ? label : Brand.inkSecondary)
+            // The color has to be on the label itself: macOS ignores one set outside the button.
+            Button(role: configuration.role, action: configuration.trigger) {
+                configuration.label.foregroundStyle(isEnabled ? label : Brand.inkSecondary)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(fill)
         }
     }
+}
+
+/// Text that acts: the system's `.link` style takes on the ink color here and stops looking
+/// clickable. Red when it deletes something; underlined on hover.
+struct TextLinkButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { Styled(configuration: configuration) }
+
+    private struct Styled: View {
+        let configuration: ButtonStyleConfiguration
+        @Environment(\.isEnabled) private var isEnabled
+        @State private var hovering = false
+        var body: some View {
+            configuration.label
+                .foregroundStyle(!isEnabled ? Brand.inkSecondary : configuration.role == .destructive ? Brand.destructive : Brand.link)
+                .underline(hovering && isEnabled)
+                .opacity(configuration.isPressed ? 0.6 : 1)
+                .contentShape(Rectangle())
+                .onHover { hovering = $0 }
+                .animation(Motion.press, value: configuration.isPressed)
+        }
+    }
+}
+
+extension ButtonStyle where Self == TextLinkButtonStyle {
+    static var textLink: TextLinkButtonStyle { TextLinkButtonStyle() }
 }
 
 extension PrimitiveButtonStyle where Self == ProminentButtonStyle {

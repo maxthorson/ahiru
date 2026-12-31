@@ -64,7 +64,7 @@ struct ThreadView: View {
                                                  : s.retrying && s.signal == "didnt_click" ? "Ahiru · finding a genuinely different angle…" : "Ahiru · thinking…")
                                             Spacer()
                                             Button("Stop") { app.cancel(ModelJob.turn(threadId)) }
-                                                .buttonStyle(.link).font(.caption)
+                                                .buttonStyle(.textLink).font(.caption)
                                                 .keyboardShortcut(".", modifiers: .command)
                                                 .help("Stop this reply (⌘.). Your message is kept.")
                                         }
@@ -122,13 +122,13 @@ struct ThreadView: View {
             if isLast, let p = m.plan, p.move == "offer_options" { optionsRow(m, plan: p, thread: t) }
             if let prop = m.memoryProposal { MemoryProposalCard(threadId: t.id, messageId: m.id, proposal: prop) }
             ForEach((t.sideTrips ?? []).filter { $0.fromMessageId == m.id }, id: \.threadId) { trip in
-                Button("↳ Side trip: \(trip.title)") { app.route = .thread(trip.threadId) }.buttonStyle(.link)
+                Button("↳ Side trip: \(trip.title)") { app.route = .thread(trip.threadId) }.buttonStyle(.textLink)
             }
             HStack(spacing: 14) {
                 Button("Rabbit hole from here…") { promptText = ""; prompt = .rabbitHole(fromMessage: m.id) }
                 Button("Save a question for research…") { promptText = ""; prompt = .research }
             }
-            .buttonStyle(.link).font(.caption)
+            .buttonStyle(.textLink).font(.caption)
         }
         .bubble()
     }
@@ -154,7 +154,7 @@ struct ThreadView: View {
         HStack(alignment: .top) {
             LectureQuote(text: s.text, time: s.start)
             Button { cited = nil } label: { Image(systemName: "xmark.circle.fill") }
-                .buttonStyle(.plain).foregroundStyle(.secondary)
+                .buttonStyle(.plain).foregroundStyle(Brand.inkSecondary)
                 .accessibilityLabel("Close quote")
                 .help("Close")
                 .keyboardShortcut(.cancelAction)
@@ -173,7 +173,7 @@ struct ThreadView: View {
                     .keyboardShortcut("d", modifiers: .command)
                     .disabled(busy || !hasReply)
                     .help("Ahiru will try a genuinely different angle (⌘D). Type what you’re thinking first if you can.")
-                Text("⌘D").font(.caption.monospaced()).foregroundStyle(.secondary)
+                Text("⌘D").font(.caption.monospaced()).foregroundStyle(Brand.inkSecondary)
                 Spacer()
             }
             HStack(alignment: .bottom) {
@@ -191,10 +191,10 @@ struct ThreadView: View {
                     .disabled(busy || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             Text(busy ? "Ahiru is answering. You can keep typing; send when it’s done." : "↩ send · ⌥↩ new line")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(Brand.inkSecondary)
         }
         .padding(.horizontal, 20).padding(.vertical, 12)
-        .background(.bar)
+        .background(Brand.page)
         .onAppear { composerFocused = true }
     }
 
@@ -222,7 +222,7 @@ struct ThreadView: View {
         }
         return VStack(alignment: .leading, spacing: 10) {
             Text(title).brandTitle(.title3)
-            Text(help).font(.callout).foregroundStyle(.secondary)
+            Text(help).font(.callout).foregroundStyle(Brand.inkSecondary)
             TextField("", text: $promptText, axis: .vertical).lineLimit(2...6).textFieldStyle(.roundedBorder)
                 .accessibilityLabel(title)
             HStack {
@@ -257,7 +257,9 @@ struct AhiruByline: View {
     init(_ text: String) { self.text = text }
     var body: some View {
         HStack(spacing: 6) {
-            Duck(height: 20)
+            Duck(height: 18)
+                .frame(width: 26, height: 26)
+                .background(Brand.perch, in: Circle()) // a white duck needs something to sit against
             Text(text).font(.caption.weight(.semibold)).foregroundStyle(Brand.ahiru)
         }
     }
@@ -315,7 +317,7 @@ struct MemoryProposalCard: View {
         switch proposal.status {
         case "pending":
             VStack(alignment: .leading, spacing: 6) {
-                (Text("Remember what helped? ").bold() + Text("You solved a fresh problem on your own, so this is good evidence.").foregroundStyle(.secondary))
+                (Text("Remember what helped? ").bold() + Text("You solved a fresh problem on your own, so this is good evidence.").foregroundStyle(Brand.inkSecondary))
                     .font(.callout)
                 TextField("", text: $text, axis: .vertical).lineLimit(1...4).textFieldStyle(.roundedBorder)
                     .accessibilityLabel("What helped, in your words")
@@ -325,16 +327,16 @@ struct MemoryProposalCard: View {
                         app.setProposal(threadId, messageId: messageId, status: "saved")
                     }
                     .buttonStyle(.prominent)
-                    Button("Not now") { app.setProposal(threadId, messageId: messageId, status: "dismissed") }.buttonStyle(.link)
+                    Button("Not now") { app.setProposal(threadId, messageId: messageId, status: "dismissed") }.buttonStyle(.textLink)
                 }
                 Text("Ahiru uses saved notes as hints next time. You can edit, turn off, or delete them any time.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(Brand.inkSecondary)
             }
             .padding(10)
             .tintedSurface(Brand.you)
             .onAppear { text = proposal.text }
         case "saved":
-            Button("Saved to What helps me") { app.route = .memory }.buttonStyle(.link).font(.caption)
+            Button("Saved to What helps me") { app.route = .memory }.buttonStyle(.textLink).font(.caption)
         default:
             EmptyView()
         }
@@ -355,7 +357,7 @@ struct ProgressPanel: View {
             evidenceRow(count("solved_with_help"), "worked through with help")
             evidenceRow(count("said_understood"), "said it made sense")
             Text("Saying it makes sense is a good sign. Solving a new one yourself is the real test.")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.caption).foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
             let tried = approachSummary(thread)
             if !tried.isEmpty {
                 Text("Angles tried").font(.subheadline.weight(.semibold)).padding(.top, 4)
@@ -365,12 +367,12 @@ struct ProgressPanel: View {
             }
             if let lecture {
                 Divider()
-                Text("Using").font(.caption).foregroundStyle(.secondary)
-                Button(lecture.title) { app.route = .lecture(lecture.id) }.buttonStyle(.link)
+                Text("Using").font(.caption).foregroundStyle(Brand.inkSecondary)
+                Button(lecture.title) { app.route = .lecture(lecture.id) }.buttonStyle(.textLink)
             }
             Spacer()
             Button("Delete this session…", role: .destructive, action: onDelete)
-                .buttonStyle(.link).font(.caption)
+                .buttonStyle(.textLink).font(.caption)
         }
         .padding(16)
         .frame(maxHeight: .infinity, alignment: .top)

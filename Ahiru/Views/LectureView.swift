@@ -30,7 +30,7 @@ struct LectureView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(l.title).brandTitle(.largeTitle)
-                            Text([l.course, relativeDate(l.createdAt)].filter { !$0.isEmpty }.joined(separator: " · ")).foregroundStyle(.secondary)
+                            Text([l.course, relativeDate(l.createdAt)].filter { !$0.isEmpty }.joined(separator: " · ")).foregroundStyle(Brand.inkSecondary)
                         }
                         if l.kind == "sample" {
                             Card(tint: Brand.bill) {
@@ -45,9 +45,10 @@ struct LectureView: View {
 
                         Text("Your notes").sectionTitle()
                         TextEditor(text: $notes)
+                            .font(.title3) // the same size as in class
                             .frame(minHeight: 100)
                             .scrollContentBackground(.hidden)
-                            .padding(6)
+                            .padding(8)
                             .inputSurface()
                             .accessibilityLabel("Your notes")
                             .onChange(of: notes) { _, new in
@@ -92,22 +93,22 @@ struct LectureView: View {
                         HStack {
                             Button("Transcribe my recording on this Mac") { Task { await app.transcribeRecording(lectureId) } }
                                 .buttonStyle(.prominent)
-                            Text("Free and private (whisper.cpp).").font(.caption).foregroundStyle(.secondary)
+                            Text("Free and private (whisper.cpp).").font(.caption).foregroundStyle(Brand.inkSecondary)
                         }
                     } else {
                         Text("Your recording is saved. \(app.whisper.message) You can attach a transcript from elsewhere, or set up local transcription (README → “Turn on local transcription”).")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Brand.inkSecondary)
                     }
                 } else {
                     Text("No recording for this class. Attach a transcript from your class platform if you have one. Your marks and notes are already saved.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Brand.inkSecondary)
                 }
                 HStack {
                     Button("Attach a file…") { showImporter = true }
                     Button("Paste a transcript…") { attachSheet = true }
                 }
                 Text("Marks line up with the transcript by time since you pressed “Start class”. A transcript from a different recorder may be slightly off.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(Brand.inkSecondary)
             }
         }
     }
@@ -120,8 +121,8 @@ struct LectureView: View {
             Text("Your review").sectionTitle()
             Spacer()
             if let r = l.review {
-                Text("made by \(r.provider ?? "your model")").font(.caption).foregroundStyle(.secondary)
-                Button("Redo") { app.makeReview(lectureId) }.buttonStyle(.link).font(.caption)
+                Text("made by \(r.provider ?? "your model")").font(.caption).foregroundStyle(Brand.inkSecondary)
+                Button("Redo") { app.makeReview(lectureId) }.buttonStyle(.textLink).font(.caption)
                     .disabled(app.reviewing.contains(lectureId))
             }
         }
@@ -137,7 +138,7 @@ struct LectureView: View {
                     ProgressView().controlSize(.small)
                     Text("Reading the lecture on this Mac… usually under a minute.")
                     Spacer()
-                    Button("Stop") { app.cancel(ModelJob.review(lectureId)) }.buttonStyle(.link).font(.caption)
+                    Button("Stop") { app.cancel(ModelJob.review(lectureId)) }.buttonStyle(.textLink).font(.caption)
                 }
                 ModelWaitBanner(job: ModelJob.review(lectureId))
             }
@@ -152,9 +153,9 @@ struct LectureView: View {
                         LectureQuote(text: q, time: k.segmentIds.first.flatMap { l.segment(id: $0)?.start }) { k.segmentIds.first.map(jump) }
                     } else if !k.segmentIds.isEmpty {
                         Text("Based on the lecture around \(k.segmentIds.compactMap { l.segment(id: $0)?.start }.map(formatTime).joined(separator: ", ")). Ahiru’s quote didn’t match the transcript word for word, so it isn’t shown as a quote.")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(Brand.inkSecondary)
                     } else {
-                        Text("Ahiru couldn’t point to where the lecture says this. Treat it with care.").font(.caption).foregroundStyle(.secondary)
+                        Text("Ahiru couldn’t point to where the lecture says this. Treat it with care.").font(.caption).foregroundStyle(Brand.inkSecondary)
                     }
                     Button("Study this") {
                         app.startThread(goal: "\(k.title): \(k.explanation)", title: k.title, lectureId: lectureId,
@@ -168,7 +169,7 @@ struct LectureView: View {
                 Text("Ahiru will read the transcript, your notes, and your marked moments, and give you a 3-minute review.")
                 HStack {
                     Button("Make my review") { app.makeReview(lectureId) }.buttonStyle(.prominent)
-                    Text("Runs on \(app.settings.ollamaModel) on this Mac. Usually under a minute.").font(.caption).foregroundStyle(.secondary)
+                    Text("Runs on \(app.settings.ollamaModel) on this Mac. Usually under a minute.").font(.caption).foregroundStyle(Brand.inkSecondary)
                 }
             }
         }
@@ -177,7 +178,7 @@ struct LectureView: View {
     @ViewBuilder
     private func marksSection(_ l: Lecture, jump: @escaping (String) -> Void) -> some View {
         Text("Moments you marked").sectionTitle()
-        if l.marks.isEmpty { Text("No marked moments for this class.").foregroundStyle(.secondary) }
+        if l.marks.isEmpty { Text("No marked moments for this class.").foregroundStyle(Brand.inkSecondary) }
         ForEach(l.marks) { m in
             let seg = l.segment(at: m.t)
             let rv = l.review?.marks.first { $0.markId == m.id }
@@ -185,10 +186,10 @@ struct LectureView: View {
                 HStack(alignment: .firstTextBaseline) {
                     if let seg {
                         Button(formatTime(m.t)) { jump(seg.id) }
-                            .buttonStyle(.link).monospacedDigit().bold()
+                            .buttonStyle(.textLink).monospacedDigit().bold()
                             .help("Show this moment in the transcript")
                     } else {
-                        Text(formatTime(m.t)).monospacedDigit().foregroundStyle(.secondary).bold()
+                        Text(formatTime(m.t)).monospacedDigit().foregroundStyle(Brand.inkSecondary).bold()
                     }
                     MarkTag(kind: m.kind)
                     Text(m.text.isEmpty ? "(no note)" : m.text).bold()
@@ -208,7 +209,7 @@ struct LectureView: View {
                     }
                     .buttonStyle(.prominent)
                     Button("Save for research") { app.saveQuestion(m.text.isEmpty ? "Lecture moment at \(formatTime(m.t))" : m.text, kind: "research", lectureId: lectureId) }
-                    Button(m.done == true ? "Reopen" : "Mark done") { app.toggleMarkDone(lectureId, markId: m.id) }.buttonStyle(.link)
+                    Button(m.done == true ? "Reopen" : "Mark done") { app.toggleMarkDone(lectureId, markId: m.id) }.buttonStyle(.textLink)
                 }
             }
             .opacity(m.done == true ? 0.6 : 1)
@@ -223,14 +224,14 @@ struct LectureView: View {
             Text(c.explanation)
             if !c.segmentIds.isEmpty {
                 Text("Builds on the lecture at \(c.segmentIds.compactMap { l.segment(id: $0)?.start }.map(formatTime).joined(separator: ", "))")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(Brand.inkSecondary)
             }
             HStack {
                 Button("Follow this rabbit hole") {
                     app.startThread(goal: "\(c.title): \(c.explanation)", title: c.title, lectureId: lectureId, origin: Origin(type: "connection"),
                                     firstMessage: "Ahiru suggested a connection: “\(c.title): \(c.explanation)” I want to follow this. Where should I start?")
                 }
-                Text("It opens as its own session; this review stays here.").font(.caption).foregroundStyle(.secondary)
+                Text("It opens as its own session; this review stays here.").font(.caption).foregroundStyle(Brand.inkSecondary)
             }
         }
     }
@@ -241,12 +242,12 @@ struct LectureView: View {
         DisclosureGroup(isExpanded: $showTranscript) {
             VStack(alignment: .leading, spacing: 2) {
                 if l.audio != nil, player == nil, !canPlay(l) {
-                    Text("This recording’s format can’t be played inside Ahiru.").font(.caption).foregroundStyle(.secondary)
+                    Text("This recording’s format can’t be played inside Ahiru.").font(.caption).foregroundStyle(Brand.inkSecondary)
                 }
                 ForEach(l.segments) { s in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Button(s.start.map(formatTime) ?? "·") { play(from: s, l) }
-                            .buttonStyle(.link).monospacedDigit().frame(width: 52, alignment: .trailing)
+                            .buttonStyle(.textLink).monospacedDigit().frame(width: 52, alignment: .trailing)
                             .help(l.audio != nil ? "Play from here" : "")
                         Text(s.text).textSelection(.enabled)
                     }
@@ -267,8 +268,8 @@ struct LectureView: View {
         } label: {
             HStack {
                 Text("Transcript").brandTitle(.title3)
-                Text("\(l.segments.count) segments · \(l.transcript?.source ?? "")").font(.caption).foregroundStyle(.secondary)
-                if player?.isPlaying == true { Button("Pause audio") { player?.pause() }.buttonStyle(.link).font(.caption) }
+                Text("\(l.segments.count) segments · \(l.transcript?.source ?? "")").font(.caption).foregroundStyle(Brand.inkSecondary)
+                if player?.isPlaying == true { Button("Pause audio") { player?.pause() }.buttonStyle(.textLink).font(.caption) }
             }
         }
     }
@@ -294,7 +295,7 @@ struct LectureView: View {
         VStack(alignment: .leading, spacing: 6) {
             Divider().padding(.top, 20)
             Text("Your data").font(.headline)
-            Text("This class lives in your Ahiru folder on this Mac.").font(.caption).foregroundStyle(.secondary)
+            Text("This class lives in your Ahiru folder on this Mac.").font(.caption).foregroundStyle(Brand.inkSecondary)
             HStack {
                 if l.audio != nil { Button("Delete recording…") { confirmDeleteAudio = true } }
                 Button("Delete this class…", role: .destructive) { confirmDelete = true }

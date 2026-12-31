@@ -17,7 +17,8 @@ Every UI change follows Apple's design principles from the `apple-design` skill 
 The source art is in `docs/brand` (the duck, and the duck with the wordmark). The look comes from it: a cream page, duck-white cards, cocoa-brown text, and one bill-orange accent.
 - **Colors come from `Brand` in `Design.swift`**, backed by `Assets.xcassets`, where each has light, dark, and Increase Contrast versions. Never write a color value in a view.
 - **Bill orange is for fills only:** the one main action on a screen (`.buttonStyle(.prominent)`), the student's own messages, and soft tints. Text on it is `Brand.onBill`. Orange text uses `Brand.link`, which is dark enough to read.
-- **Every window's content and every sheet gets `.brandPage()`**, which sets the cream background and makes `.primary` and `.secondary` brown.
+- **Every window's content and every sheet gets `.brandPage()`**, which sets the cream background and brown text. Quieter text uses `Brand.inkSecondary`, not `.secondary`, which is too faint on cream.
+- **Link-like buttons use `.buttonStyle(.textLink)`**, not `.link`, which loses its color here.
 - **Titles use `.brandTitle(…)`** (the system serif, echoing the wordmark). Everything else stays in the system sans.
 - **The duck is quiet.** It sits on the Home card, beside Ahiru's name in a session, and in an empty screen. It never moves, talks, reacts, or shows feelings.
 
@@ -59,7 +60,7 @@ The feeling Ahiru should give is **calm, patient, and confident**. Delight comes
 ### Typography and color
 - **Use the system font with semantic text styles** (`.title2`, `.headline`, `.body`, `.callout`, `.caption`). Don't use fixed `.system(size:)` unless there's a stated reason. A big display number may use a fixed size, but it must scale with `@ScaledMetric`. Note: on the Mac these styles are fixed sizes (macOS doesn't apply Dynamic Type to SwiftUI apps, and setting `dynamicTypeSize` has no visible effect there). They exist so the iPad version scales. Real text-size control on the Mac would need an in-app setting.
 - **Build hierarchy from weight, size, and spacing together.** Don't hand-tune `.tracking` (the system font already adjusts tracking by size). Use `.monospacedDigit()` for clocks and times.
-- **Use semantic colors only** (`.primary`, `.secondary`, `Brand` colors, and system red for recording, errors, and deleting), so light and dark mode both work. No hardcoded RGB in views.
+- **Use semantic colors only** (`.primary`, `Brand` colors, and system red for recording and errors), so light and dark mode both work. No hardcoded RGB in views.
 - **Don't use colored body text on pale backgrounds.** Pure orange or green text is unreadable in light mode. Chips mix their color toward `.primary`. Elsewhere, color the number or icon and keep the words `.primary`.
 
 ### Accessibility (required, not optional)
@@ -69,7 +70,7 @@ The feeling Ahiru should give is **calm, patient, and confident**. Delight comes
 - **Avoid motion that bothers people:** no looping or oscillating animation, and no large moving backgrounds.
 - **Every control has an accessibility label.** Icon-only buttons and `TextField("")` need one.
 - **Never disable a text field while Ahiru is working.** Let the student keep typing; only the Send action waits.
-- **Things that look like links must be links.** Blue text is clickable; times that don't jump anywhere are `.secondary`.
+- **Things that look like links must be links.** Brown-orange (`Brand.link`) text is clickable; times that don't jump anywhere are `Brand.inkSecondary`.
 - **Keyboard on the Mac:** every main action has a shortcut that's shown in the UI. Prefer ⌘ or ⌃, because text fields eat ⌥ + letter.
 - **iPad:** touch targets are at least 44 pt.
 

@@ -95,8 +95,8 @@ struct LectureQuote: View {
                 HStack(spacing: 6) {
                     ProvenanceBadge(.lecture)
                     if let onJump {
-                        Button(time.map(formatTime) ?? "transcript", action: onJump).buttonStyle(.link).font(.caption.monospacedDigit())
-                    } else if let time { Text(formatTime(time)).font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
+                        Button(time.map(formatTime) ?? "transcript", action: onJump).buttonStyle(.textLink).font(.caption.monospacedDigit())
+                    } else if let time { Text(formatTime(time)).font(.caption.monospacedDigit()).foregroundStyle(Brand.inkSecondary) }
                 }
             }
         }

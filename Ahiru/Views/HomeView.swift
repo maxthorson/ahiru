@@ -38,7 +38,7 @@ struct HomeView: View {
                     Card {
                         Text("Stuck on something?").brandTitle(.title2)
                         Text("Paste the problem or just say where you are. “I don’t even know where to start” is a perfectly good first message.")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Brand.inkSecondary)
                         TextEditor(text: $stuck)
                             .font(.body)
                             .frame(minHeight: 70, maxHeight: 140)
@@ -66,7 +66,7 @@ struct HomeView: View {
                     Card {
                         Text("Class starting?").brandTitle(.title3)
                         Text("Take your own notes and mark confusing moments with a keystroke. Recording is optional.")
-                            .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            .foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
                         TextField("What’s today’s class? (e.g. Series circuits)", text: $classTitle)
                             .onSubmit(startClass)
                         TextField("Course (optional)", text: $classCourse)
@@ -77,7 +77,7 @@ struct HomeView: View {
                     Card {
                         Text("Have a transcript?").brandTitle(.title3)
                         Text("Bring in a .vtt, .srt or text transcript (Zoom, Panopto, Teams, Otter, Voice Memos), and Ahiru builds your review.")
-                            .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            .foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
                         HStack {
                             Button("Import a file…") { showImporter = true }
                             Button("Paste a transcript…") { pasteSheet = true }
@@ -98,9 +98,9 @@ struct HomeView: View {
                                     if t.parentId != nil { Tag(text: "side trip") }
                                     if t.status == "paused" { Tag(text: "on a break", color: Brand.question) }
                                     Spacer()
-                                    Text(relativeDate(t.updatedAt)).font(.caption).foregroundStyle(.secondary)
+                                    Text(relativeDate(t.updatedAt)).font(.caption).foregroundStyle(Brand.inkSecondary)
                                 }
-                                if let note = t.pausedNote { Text(note).font(.caption).foregroundStyle(.secondary) }
+                                if let note = t.pausedNote { Text(note).font(.caption).foregroundStyle(Brand.inkSecondary) }
                             }
                         }
                         .buttonStyle(RowButtonStyle())
@@ -150,7 +150,7 @@ struct PasteTranscriptSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(lectureId == nil ? "Paste a transcript" : "Attach a transcript").brandTitle(.title2)
             Text("WebVTT, SRT, timestamped text, or plain text. It stays on this Mac. Only use transcripts you’re allowed to have.")
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.callout).foregroundStyle(Brand.inkSecondary)
             if lectureId == nil {
                 TextField("Class title", text: $title)
                 TextField("Course (optional)", text: $course)

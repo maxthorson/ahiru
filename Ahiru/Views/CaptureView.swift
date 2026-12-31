@@ -24,13 +24,13 @@ struct CaptureView: View {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading) {
                         Text(l.title).brandTitle(.title)
-                        if !l.course.isEmpty { Text(l.course).foregroundStyle(.secondary) }
+                        if !l.course.isEmpty { Text(l.course).foregroundStyle(Brand.inkSecondary) }
                     }
                     Spacer()
                     TimelineView(.periodic(from: .now, by: 1)) { _ in
                         Text(formatTime(app.elapsed(l)))
                             .font(.system(size: clockSize, weight: .semibold, design: .rounded).monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Brand.inkSecondary)
                             .accessibilityLabel("Time since class started")
                     }
                 }
@@ -48,7 +48,7 @@ struct CaptureView: View {
                     .keyboardShortcut("2", modifiers: .control)
                     .buttonStyle(.prominent(Brand.question, label: Brand.onQuestion))
                     .help("⌃2")
-                    Text("⌃1  ⌃2").font(.caption.monospaced()).foregroundStyle(.secondary)
+                    Text("⌃1  ⌃2").font(.caption.monospaced()).foregroundStyle(Brand.inkSecondary)
                     Spacer()
                     recordControl(l)
                 }
@@ -63,7 +63,7 @@ struct CaptureView: View {
                             .focused($focus, equals: .quick)
                             .onSubmit { finishQuick(save: true) }
                             .onExitCommand { finishQuick(save: false) }
-                        Text("↩ save · esc skip").font(.caption).foregroundStyle(.secondary)
+                        Text("↩ save · esc skip").font(.caption).foregroundStyle(Brand.inkSecondary)
                     }
                     .padding(8)
                     .tintedSurface(m.kind == .lost ? Brand.bill : Brand.question, radius: Radius.small)
@@ -84,7 +84,7 @@ struct CaptureView: View {
                         saveTask?.cancel()
                         saveTask = Task { try? await Task.sleep(for: .milliseconds(700)); if !Task.isCancelled { app.setNotes(lectureId, new) } }
                     }
-                Text("Your notes. Ahiru never edits these. Saved automatically, on this Mac.").font(.caption).foregroundStyle(.secondary)
+                Text("Your notes. Ahiru never edits these. Saved automatically, on this Mac.").font(.caption).foregroundStyle(Brand.inkSecondary)
 
                 if !l.marks.isEmpty {
                     Text("Moments you marked").font(.headline)
@@ -92,14 +92,14 @@ struct CaptureView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             ForEach(l.marks) { m in
                                 HStack {
-                                    Text(formatTime(m.t)).monospacedDigit().foregroundStyle(.secondary)
+                                    Text(formatTime(m.t)).monospacedDigit().foregroundStyle(Brand.inkSecondary)
                                     MarkTag(kind: m.kind)
-                                    Text(m.text.isEmpty ? "(no note)" : m.text).foregroundStyle(m.text.isEmpty ? .secondary : .primary)
+                                    Text(m.text.isEmpty ? "(no note)" : m.text).foregroundStyle(m.text.isEmpty ? Brand.inkSecondary : Brand.ink)
                                     Spacer()
                                     Button("Remove") {
                                         if pendingMark?.id == m.id { pendingMark = nil; quickText = ""; focus = .notes }
                                         app.deleteMark(lectureId, markId: m.id)
-                                    }.buttonStyle(.link).font(.caption)
+                                    }.buttonStyle(.textLink).font(.caption)
                                 }
                             }
                         }
@@ -137,14 +137,14 @@ struct CaptureView: View {
             Button { app.stopRecording() } label: { Label("Stop recording", systemImage: "stop.circle.fill") }
                 .tint(.red)
         } else if app.recorder.isRecording {
-            Text("Recording another class").font(.caption).foregroundStyle(.secondary)
+            Text("Recording another class").font(.caption).foregroundStyle(Brand.inkSecondary)
         } else {
             VStack(alignment: .trailing, spacing: 2) {
                 Button { Task { await app.startRecording(lectureId) } } label: { Label("Record audio", systemImage: "mic") }
                     .buttonStyle(.bordered)
                     .help("Only record where your professor and school allow it")
                 Text(l.audio != nil ? "Recording again replaces the saved audio" : "Only where recording is permitted")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(Brand.inkSecondary)
             }
         }
     }

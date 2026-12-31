@@ -26,6 +26,7 @@ struct ContentView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .brandPage()
+            .toolbarBackground(Brand.page, for: .windowToolbar)
         }
         .overlay(alignment: .top) {
             // Top of the window: the bottom is where you type, and a toast shouldn't cover Send.
@@ -34,7 +35,7 @@ struct ContentView: View {
                     Text(n.text)
                     if n.undo != nil {
                         Button("Undo") { app.undoNotice() }
-                            .buttonStyle(.link)
+                            .buttonStyle(.textLink)
                             .fontWeight(.semibold)
                     }
                 }
