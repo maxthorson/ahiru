@@ -180,7 +180,7 @@ final class TutorTests: XCTestCase {
         var l = Lecture(title: "t", course: "", kind: "imported")
         l.segments = [Segment(id: "s1", start: 0, end: 1, text: "a"), Segment(id: "s2", start: 1, end: 2, text: "b")]
         let r = checkCitations("Per the lecture [s2], and also [s40].", lecture: l)
-        XCTAssertEqual(r.text, "Per the lecture [s2], and also .")
+        XCTAssertEqual(r.text, "Per the lecture [s2], and also.")
         XCTAssertEqual(r.refs, ["s2"])
     }
 }

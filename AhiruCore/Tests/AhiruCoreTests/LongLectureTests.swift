@@ -175,4 +175,49 @@ final class LongLectureTests: XCTestCase {
         XCTAssertEqual(standIn?.fresh_problem, false)
         XCTAssertNil(t.messages.last?.plan, "the saved message is untouched")
     }
+
+    // MARK: 9.5 Nothing is credited to the professor without a segment behind it
+
+    func test_9_5_uncitedAttributionIsRemovedAndTheSentenceStays() {
+        let cases = [
+            "The professor mentioned that in a static array, checking for existence is slow. Why?":
+                "In a static array, checking for existence is slow. Why?",
+            "Right! The professor said we want algorithms that are efficient.": "Right! We want algorithms that are efficient.",
+            "As the professor noted, quadratic time gets bad quickly.": "Quadratic time gets bad quickly.",
+            "In the lecture, your professor also explained that this is linear.": "This is linear.",
+            "The professor's point was that scanning is slow.": "Scanning is slow.",
+        ]
+        for (text, want) in cases { XCTAssertEqual(removeUnsupportedAttribution(text), want) }
+    }
+
+    func test_9_5_citedAttributionIsKept() {
+        for text in ["The professor said that scanning is slow [s12].", "The professor said that scanning is slow. [s12]",
+                     "As the professor noted [s12], scanning is slow."] {
+            XCTAssertEqual(removeUnsupportedAttribution(text), text)
+        }
+    }
+
+    func test_9_5_sentencesThatWouldBreakAreLeftAlone() {
+        for text in ["The professor mentioned using a static array for the record.", "The professor said that he wants speed.",
+                     "The professor said that scanning is slow. But he hinted at a better way.", "The professor said that n² grows fast.",
+                     "Ask your professor that question.", "What do you think the professor said that made it click?",
+                     "The professor calls this linear time."] {
+            XCTAssertEqual(removeUnsupportedAttribution(text), text)
+        }
+    }
+
+    func test_9_5_aCitationThatDoesNotExistIsNoSupport() async throws {
+        let l = try Sample.lecture()
+        let t = StudyThread(goal: "g", lectureId: l.id, origin: Origin(type: "homework"))
+        let done = try await turn(t, "Why?", lecture: l, FakeLLM([.reply(reply("prediction", text: "The professor said that current is used up [s999]. Is it?"))]))
+        XCTAssertEqual(done.messages.last?.text, "Current is used up. Is it?")
+        XCTAssertEqual(done.messages.last?.refs ?? [], [])
+    }
+
+    func test_9_2_citationsInQuotesAreReadLikeAnyOther() throws {
+        let l = try Sample.lecture()
+        let c = checkCitations(#"Same current ["s1", "s2"], always ["s999"]."#, lecture: l)
+        XCTAssertEqual(c.text, "Same current [s1, s2], always.")
+        XCTAssertEqual(c.refs, ["s1", "s2"])
+    }
 }

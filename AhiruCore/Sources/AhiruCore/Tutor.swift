@@ -282,14 +282,38 @@ public final class PlanSplitter {
 public func checkCitations(_ text: String, lecture: Lecture?) -> (text: String, refs: [String]) {
     let known = Set(lecture?.segments.map(\.id) ?? [])
     var cited: [String] = []
-    let re = #/\[(s\d+(?:\s*[,–-]\s*s?\d+)*)\]/#
+    let re = #/( ?)\[(["']?s\d+["']?(?:\s*[,–-]\s*["']?s?\d+["']?)*)\]/#
     let out = text.replacing(re) { m in
-        let parts = String(m.output.1).split(whereSeparator: { ",–-".contains($0) }).map { $0.trimmingCharacters(in: .whitespaces) }
+        let parts = String(m.output.2).split(whereSeparator: { ",–-".contains($0) }).map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " \"'")) }
         let good = parts.map { $0.hasPrefix("s") ? $0 : "s" + $0 }.filter { known.contains($0) }
         for g in good where !cited.contains(g) { cited.append(g) }
-        return good.isEmpty ? "" : "[" + good.joined(separator: ", ") + "]"
+        return good.isEmpty ? "" : "\(m.output.1)[\(good.joined(separator: ", "))]"
     }
     return (out, cited)
+}
+
+/// "The professor said that X", with no citation in the sentence, becomes just "X": Ahiru's own
+/// explanation, not the professor's. Run it after `checkCitations`, so any citation left is real.
+/// It only touches openings it can cut cleanly and leaves every other wording alone, so it
+/// misses some. It can't tell whether a cited segment really says what the sentence claims.
+func removeUnsupportedAttribution(_ text: String) -> String {
+    // Cutting the professor out of one sentence would leave these without anyone to refer to.
+    if text.contains(#/(?i)\b(he|she|his|her)\b/#) { return text }
+    let verb = "(?:said|says|mentioned|mentions|noted|notes|explained|explains|pointed out|points out|highlighted|highlights|emphasized|emphasizes|stressed|stated|showed)"
+    let who = "(?:the|your|our) (?:professor|lecturer|instructor)"
+    let lead = "(?i:(?:in (?:the|our|your|this|today['’]s) (?:lecture|class),? )?(?:\(who) (?:also )?\(verb) (?:that |(?=(?:we|you|it|this) ))|as \(who) (?:also )?\(verb), |\(who)['’]s point (?:was|is) that ))"
+    guard let re = try? NSRegularExpression(pattern: "(?:^|(?<=[.!?:] )|(?<=\\n))\(lead)(?=[*_]*(?:[Aa]|[A-Za-z][a-z'’-]+)\\b)") else { return text }
+    var out = text
+    for m in re.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+        guard let r = Range(m.range, in: text), let cut = Range(m.range, in: out) else { continue }
+        let rest = text[r.upperBound...]
+        let end = rest.firstRange(of: #/[.!?]+(?=\s|$)|\n/#)?.upperBound ?? rest.endIndex
+        // A citation counts if it's in the sentence or right after its full stop.
+        if text[r.lowerBound..<end].contains(#/\[s\d/#) || text[end...].prefixMatch(of: #/[ ]?\[s\d/#) != nil { continue }
+        out.removeSubrange(cut)
+        if let i = out[cut.lowerBound...].firstIndex(where: \.isLetter) { out.replaceSubrange(i...i, with: out[i].uppercased()) }
+    }
+    return out
 }
 
 // The plan is written before the message, so the model sometimes poses a fresh problem
@@ -521,7 +545,8 @@ public func runTurn(thread: StudyThread, text: String, signal: String?, lecture:
     if let shown { raw = shown } else if let r = full.range(of: "</plan>") { raw = String(full[r.upperBound...]) } else {
         raw = full.replacingOccurrences(of: #"</?plan>"#, with: "", options: .regularExpression)
     }
-    let checked = checkCitations(raw.trimmingCharacters(in: .whitespacesAndNewlines), lecture: lecture)
+    var checked = checkCitations(raw.trimmingCharacters(in: .whitespacesAndNewlines), lecture: lecture)
+    checked.text = removeUnsupportedAttribution(checked.text)
     if plan == nil {
         plan = await planAfterTheFact(reply: checked.text, student: body, previous: lastAssistant(t)?.text ?? "",
                                       client: client, idle: idle, onChunk: { onEvent(.activity) })
