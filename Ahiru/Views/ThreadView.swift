@@ -36,18 +36,18 @@ struct ThreadView: View {
                             Button("← Return to where you were") { app.route = .thread(p.id) }
                         }
                         .padding(10)
-                        .background(.orange.opacity(0.12))
+                        .tintedSurface(Brand.bill, radius: 0)
                         .accessibilityElement(children: .contain)
                     }
                     if t.status == "paused" && stream == nil {
                         Text("You took a break here. Welcome back. Pick up whenever you’re ready.")
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(10).background(.teal.opacity(0.12))
+                            .padding(10).tintedSurface(Brand.question, radius: 0)
                     }
                     ScrollViewReader { proxy in
                         ScrollView {
                             LazyVStack(alignment: .leading, spacing: 14) {
-                                Text(t.title).font(.title2.bold()).padding(.bottom, 4)
+                                Text(t.title).brandTitle(.title2).padding(.bottom, 4)
                                 let lastA = t.messages.lastIndex { $0.role == "assistant" }
                                 ForEach(Array(t.messages.enumerated()), id: \.element.id) { i, m in
                                     if m.role == "user" {
@@ -60,12 +60,11 @@ struct ThreadView: View {
                                     UserBubble(text: s.userText, signal: s.signal)
                                     VStack(alignment: .leading, spacing: 8) {
                                         HStack {
-                                            Text(s.checkingAnswer ? "Ahiru · checking your answer…"
+                                            AhiruByline(s.checkingAnswer ? "Ahiru · checking your answer…"
                                                  : s.retrying && s.signal == "didnt_click" ? "Ahiru · finding a genuinely different angle…" : "Ahiru · thinking…")
-                                                .font(.caption.weight(.semibold)).foregroundStyle(.purple)
                                             Spacer()
                                             Button("Stop") { app.cancel(ModelJob.turn(threadId)) }
-                                                .buttonStyle(.link).font(.caption)
+                                                .buttonStyle(.textLink).font(.caption)
                                                 .keyboardShortcut(".", modifiers: .command)
                                                 .help("Stop this reply (⌘.). Your message is kept.")
                                         }
@@ -84,7 +83,7 @@ struct ThreadView: View {
                                 }
                                 Color.clear.frame(height: 1).id("bottom")
                             }
-                            .padding(20)
+                            .padding(24)
                             .frame(maxWidth: 780, alignment: .leading)
                         }
                         .onChange(of: app.failedTurns[threadId] != nil) { proxy.scrollTo("bottom", anchor: .bottom) }
@@ -117,19 +116,19 @@ struct ThreadView: View {
     @ViewBuilder
     private func assistantBubble(_ m: Message, thread t: StudyThread, isLast: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Ahiru · \(m.provider ?? "")").font(.caption.weight(.semibold)).foregroundStyle(.purple)
+            AhiruByline("Ahiru · \(m.provider ?? "")")
             if let p = m.plan { WhyNote(plan: p) }
             MarkdownText(text: m.text) { id in cited = app.lecture(t.lectureId)?.segment(id: id) }
             if isLast, let p = m.plan, p.move == "offer_options" { optionsRow(m, plan: p, thread: t) }
             if let prop = m.memoryProposal { MemoryProposalCard(threadId: t.id, messageId: m.id, proposal: prop) }
             ForEach((t.sideTrips ?? []).filter { $0.fromMessageId == m.id }, id: \.threadId) { trip in
-                Button("↳ Side trip: \(trip.title)") { app.route = .thread(trip.threadId) }.buttonStyle(.link)
+                Button("↳ Side trip: \(trip.title)") { app.route = .thread(trip.threadId) }.buttonStyle(.textLink)
             }
             HStack(spacing: 14) {
                 Button("Rabbit hole from here…") { promptText = ""; prompt = .rabbitHole(fromMessage: m.id) }
                 Button("Save a question for research…") { promptText = ""; prompt = .research }
             }
-            .buttonStyle(.link).font(.caption)
+            .buttonStyle(.textLink).font(.caption)
         }
         .bubble()
     }
@@ -155,12 +154,12 @@ struct ThreadView: View {
         HStack(alignment: .top) {
             LectureQuote(text: s.text, time: s.start)
             Button { cited = nil } label: { Image(systemName: "xmark.circle.fill") }
-                .buttonStyle(.plain).foregroundStyle(.secondary)
+                .buttonStyle(.plain).foregroundStyle(Brand.inkSecondary)
                 .accessibilityLabel("Close quote")
                 .help("Close")
                 .keyboardShortcut(.cancelAction)
         }
-        .padding(.horizontal, 20).padding(.vertical, 8)
+        .padding(.horizontal, 24).padding(.vertical, 8)
     }
 
     // MARK: composer
@@ -174,7 +173,7 @@ struct ThreadView: View {
                     .keyboardShortcut("d", modifiers: .command)
                     .disabled(busy || !hasReply)
                     .help("Ahiru will try a genuinely different angle (⌘D). Type what you’re thinking first if you can.")
-                Text("⌘D").font(.caption.monospaced()).foregroundStyle(.secondary)
+                Text("⌘D").font(.caption.monospaced()).foregroundStyle(Brand.inkSecondary)
                 Spacer()
             }
             HStack(alignment: .bottom) {
@@ -183,20 +182,20 @@ struct ThreadView: View {
                     .textFieldStyle(.plain)
                     .lineLimit(1...8)
                     .padding(8)
-                    .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
+                    .inputSurface()
                     .focused($composerFocused)
                     .onSubmit(send)
                     .accessibilityLabel("Your reply")
                 Button("Send", action: send)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.prominent)
+                    .controlSize(.large) // as tall as the field beside it
                     .disabled(busy || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             Text(busy ? "Ahiru is answering. You can keep typing; send when it’s done." : "↩ send · ⌥↩ new line")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(Brand.inkSecondary)
         }
-        .padding(.horizontal, 20).padding(.vertical, 12)
-        .background(.bar)
+        .padding(.horizontal, 24).padding(.vertical, 12)
+        .background(Brand.page)
         .onAppear { composerFocused = true }
     }
 
@@ -223,8 +222,8 @@ struct ThreadView: View {
         case .ta: ("Question for your TA or professor", "Edit it so it sounds like you. It’s saved to Questions → For my TA.", "Save")
         }
         return VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.title3.bold())
-            Text(help).font(.callout).foregroundStyle(.secondary)
+            Text(title).brandTitle(.title3)
+            Text(help).font(.callout).foregroundStyle(Brand.inkSecondary)
             TextField("", text: $promptText, axis: .vertical).lineLimit(2...6).textFieldStyle(.roundedBorder)
                 .accessibilityLabel(title)
             HStack {
@@ -247,10 +246,25 @@ struct ThreadView: View {
         }
         .padding(20)
         .frame(width: 480)
+        .brandPage()
     }
 }
 
 // MARK: - Pieces
+
+/// Who is talking, with the duck beside the name.
+struct AhiruByline: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        HStack(spacing: 6) {
+            Duck(height: 18)
+                .frame(width: 26, height: 26)
+                .background(Brand.perch, in: Circle()) // a white duck needs something to sit against
+            Text(text).font(.caption.weight(.semibold)).foregroundStyle(Brand.ahiru)
+        }
+    }
+}
 
 struct UserBubble: View {
     let text: String
@@ -260,11 +274,11 @@ struct UserBubble: View {
         HStack {
             Spacer(minLength: 80)
             VStack(alignment: .trailing, spacing: 4) {
-                if signal == "didnt_click" { Tag(text: "didn’t click", color: .orange) }
+                if signal == "didnt_click" { Tag(text: "didn’t click", color: Brand.lost) }
                 MarkdownText(text: text, onCite: onCite)
             }
             .padding(12)
-            .tintedSurface(.teal, strength: 0.15)
+            .tintedSurface(Brand.bill, strength: 0.25)
         }
     }
 }
@@ -285,10 +299,10 @@ struct WhyNote: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 2)
             } label: {
-                Text("\(isReframe ? "New angle" : "Approach"): \(label)").font(.caption.weight(.semibold)).foregroundStyle(.purple)
+                Text("\(isReframe ? "New angle" : "Approach"): \(label)").font(.caption.weight(.semibold)).foregroundStyle(Brand.ahiru)
             }
             .padding(.horizontal, 8).padding(.vertical, 4)
-            .tintedSurface(.purple, radius: Radius.small, strength: 0.08)
+            .tintedSurface(Brand.ahiru, radius: Radius.small, strength: 0.08)
         }
     }
 }
@@ -304,7 +318,7 @@ struct MemoryProposalCard: View {
         switch proposal.status {
         case "pending":
             VStack(alignment: .leading, spacing: 6) {
-                (Text("Remember what helped? ").bold() + Text("You solved a fresh problem on your own, so this is good evidence.").foregroundStyle(.secondary))
+                (Text("Remember what helped? ").bold() + Text("You solved a fresh problem on your own, so this is good evidence.").foregroundStyle(Brand.inkSecondary))
                     .font(.callout)
                 TextField("", text: $text, axis: .vertical).lineLimit(1...4).textFieldStyle(.roundedBorder)
                     .accessibilityLabel("What helped, in your words")
@@ -313,17 +327,17 @@ struct MemoryProposalCard: View {
                         app.addMemory(MemoryItem(text: text, approach: proposal.approach, topic: proposal.topic, evidence: "solved_fresh", source: "ahiru", threadId: threadId))
                         app.setProposal(threadId, messageId: messageId, status: "saved")
                     }
-                    .buttonStyle(.borderedProminent)
-                    Button("Not now") { app.setProposal(threadId, messageId: messageId, status: "dismissed") }.buttonStyle(.link)
+                    .buttonStyle(.prominent)
+                    Button("Not now") { app.setProposal(threadId, messageId: messageId, status: "dismissed") }.buttonStyle(.textLink)
                 }
                 Text("Ahiru uses saved notes as hints next time. You can edit, turn off, or delete them any time.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(Brand.inkSecondary)
             }
             .padding(10)
-            .tintedSurface(.green)
+            .tintedSurface(Brand.you)
             .onAppear { text = proposal.text }
         case "saved":
-            Button("Saved to What helps me") { app.route = .memory }.buttonStyle(.link).font(.caption)
+            Button("Saved to What helps me") { app.route = .memory }.buttonStyle(.textLink).font(.caption)
         default:
             EmptyView()
         }
@@ -344,7 +358,7 @@ struct ProgressPanel: View {
             evidenceRow(count("solved_with_help"), "worked through with help")
             evidenceRow(count("said_understood"), "said it made sense")
             Text("Saying it makes sense is a good sign. Solving a new one yourself is the real test.")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.caption).foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
             let tried = approachSummary(thread)
             if !tried.isEmpty {
                 Text("Angles tried").font(.subheadline.weight(.semibold)).padding(.top, 4)
@@ -354,12 +368,12 @@ struct ProgressPanel: View {
             }
             if let lecture {
                 Divider()
-                Text("Using").font(.caption).foregroundStyle(.secondary)
-                Button(lecture.title) { app.route = .lecture(lecture.id) }.buttonStyle(.link)
+                Text("Using").font(.caption).foregroundStyle(Brand.inkSecondary)
+                Button(lecture.title) { app.route = .lecture(lecture.id) }.buttonStyle(.textLink)
             }
             Spacer()
             Button("Delete this session…", role: .destructive, action: onDelete)
-                .buttonStyle(.link).font(.caption)
+                .buttonStyle(.textLink).font(.caption)
         }
         .padding(16)
         .frame(maxHeight: .infinity, alignment: .top)
@@ -369,7 +383,7 @@ struct ProgressPanel: View {
         // Color only on the number: green body text is hard to read on a light background.
         HStack(alignment: .firstTextBaseline) {
             Text("\(n)").bold().monospacedDigit().frame(width: 20, alignment: .trailing)
-                .foregroundStyle(strong && n > 0 ? .green : .primary)
+                .foregroundStyle(strong && n > 0 ? Brand.you : Brand.ink)
             Text(label).fixedSize(horizontal: false, vertical: true)
                 .fontWeight(strong && n > 0 ? .semibold : .regular)
         }

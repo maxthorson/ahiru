@@ -11,17 +11,22 @@ struct ContentView: View {
             Sidebar()
                 .navigationSplitViewColumnWidth(min: 210, ideal: 240)
         } detail: {
-            switch app.route ?? .home {
-            case .home: HomeView()
-            case .questions: QuestionsView()
-            case .memory: MemoryView()
-            case .lecture(let id):
-                if let l = app.lecture(id) {
-                    if l.isCapturing { CaptureView(lectureId: id).id(id) } else { LectureView(lectureId: id).id(id) }
-                } else { ContentUnavailableView("Class not found", systemImage: "questionmark") }
-            case .thread(let id):
-                if app.thread(id) != nil { ThreadView(threadId: id).id(id) } else { ContentUnavailableView("Session not found", systemImage: "questionmark") }
+            Group {
+                switch app.route ?? .home {
+                case .home: HomeView()
+                case .questions: QuestionsView()
+                case .memory: MemoryView()
+                case .lecture(let id):
+                    if let l = app.lecture(id) {
+                        if l.isCapturing { CaptureView(lectureId: id).id(id) } else { LectureView(lectureId: id).id(id) }
+                    } else { ContentUnavailableView("Class not found", systemImage: "questionmark") }
+                case .thread(let id):
+                    if app.thread(id) != nil { ThreadView(threadId: id).id(id) } else { ContentUnavailableView("Session not found", systemImage: "questionmark") }
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .brandPage()
+            .toolbarBackground(Brand.page, for: .windowToolbar)
         }
         .overlay(alignment: .top) {
             // Top of the window: the bottom is where you type, and a toast shouldn't cover Send.
@@ -30,7 +35,7 @@ struct ContentView: View {
                     Text(n.text)
                     if n.undo != nil {
                         Button("Undo") { app.undoNotice() }
-                            .buttonStyle(.link)
+                            .buttonStyle(.textLink)
                             .fontWeight(.semibold)
                     }
                 }
@@ -70,9 +75,10 @@ struct Sidebar: View {
                 Section("Classes") {
                     ForEach(app.lectures) { l in
                         HStack {
-                            Label(l.title, systemImage: l.isCapturing ? "record.circle" : "book.closed")
-                                .foregroundStyle(l.isCapturing ? .red : .primary)
-                            if l.kind == "sample" { Tag(text: "sample", color: .orange) }
+                            Label { Text(l.title) } icon: {
+                                if l.isCapturing { Image(systemName: "record.circle").foregroundStyle(.red) } else { Image(systemName: "book.closed") }
+                            }
+                            if l.kind == "sample" { Tag(text: "sample", color: Brand.lost) }
                         }
                         .tag(Route.lecture(l.id))
                     }
@@ -91,7 +97,7 @@ struct Sidebar: View {
         }
         .safeAreaInset(edge: .bottom) {
             HStack(spacing: 6) {
-                Circle().fill(app.llmStatus?.ok == true ? .green : .orange).frame(width: 8, height: 8)
+                Circle().fill(app.llmStatus?.ok == true ? Brand.you : Brand.bill).frame(width: 8, height: 8)
                     .accessibilityHidden(true)
                 Text(app.llmStatus?.ok == true ? "Local · \(app.settings.ollamaModel)" : (app.llmStatus?.message ?? "Checking model…"))
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)

@@ -16,10 +16,10 @@ enum Provenance {
     }
     var color: Color {
         switch self {
-        case .lecture: .blue
-        case .ahiru: .purple
-        case .inferred: .orange
-        case .you: .green
+        case .lecture: Brand.lecture
+        case .ahiru: Brand.ahiru
+        case .inferred: Brand.inferred
+        case .you: Brand.you
         }
     }
 }
@@ -32,7 +32,7 @@ struct ProvenanceBadge: View {
 
 struct Tag: View {
     let text: String
-    var color: Color = .secondary
+    var color: Color = Brand.inkSecondary
     var body: some View { Chip(text: text, color: color, font: .caption.weight(.semibold)) }
 }
 
@@ -50,24 +50,25 @@ private struct Chip: View {
             .padding(.horizontal, 7).padding(.vertical, 1)
             .background(color.opacity(high ? 0.2 : 0.15), in: Capsule())
             .overlay { if high { Capsule().strokeBorder(color) } }
-            // Pure orange/green text on a pale tint is too faint in light mode; leaning toward
-            // the primary text color fixes that (and brightens it in dark mode).
-            .foregroundStyle(high ? AnyShapeStyle(.primary) : AnyShapeStyle(color.mix(with: .primary, by: 0.35)))
+            // Brand colors read as text on a card; leaning toward the ink makes up for the tint here.
+            .foregroundStyle(high ? AnyShapeStyle(.primary) : AnyShapeStyle(color.mix(with: Brand.ink, by: 0.25)))
     }
 }
 
 struct MarkTag: View {
     let kind: MarkKind
-    var body: some View { Tag(text: kind == .lost ? "lost me here" : "question", color: kind == .lost ? .orange : .teal) }
+    var body: some View { Tag(text: kind == .lost ? "lost me here" : "question", color: kind == .lost ? Brand.lost : Brand.question) }
 }
 
 struct Card<Content: View>: View {
     var tint: Color? = nil
+    /// For cards side by side: stretch to the tallest one.
+    var fillHeight = false
     @ViewBuilder var content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 8) { content }
             .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: fillHeight ? .infinity : nil, alignment: .topLeading)
             .modifier(CardBackground(tint: tint))
     }
 }
@@ -90,19 +91,20 @@ struct LectureQuote: View {
     var onJump: (() -> Void)? = nil
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            RoundedRectangle(cornerRadius: 2).fill(.blue).frame(width: 3)
+            RoundedRectangle(cornerRadius: 2).fill(Brand.lecture).frame(width: 3)
             VStack(alignment: .leading, spacing: 4) {
                 Text("“\(text)”").textSelection(.enabled)
                 HStack(spacing: 6) {
                     ProvenanceBadge(.lecture)
                     if let onJump {
-                        Button(time.map(formatTime) ?? "transcript", action: onJump).buttonStyle(.link).font(.caption.monospacedDigit())
-                    } else if let time { Text(formatTime(time)).font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
+                        Button(time.map(formatTime) ?? "transcript", action: onJump).buttonStyle(.textLink).font(.caption.monospacedDigit())
+                    } else if let time { Text(formatTime(time)).font(.caption.monospacedDigit()).foregroundStyle(Brand.inkSecondary) }
                 }
             }
         }
         .padding(8)
-        .tintedSurface(.blue, radius: Radius.small, strength: 0.07)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .tintedSurface(Brand.lecture, radius: Radius.small, strength: 0.07)
     }
 }
 
@@ -156,6 +158,7 @@ struct MarkdownText: View {
             }
         }
         .textSelection(.enabled)
+        .tint(Brand.link) // lecture citations
         .environment(\.openURL, OpenURLAction { url in
             if url.scheme == "ahiru-cite", let id = url.host() { onCite(id); return .handled }
             return .systemAction
@@ -164,7 +167,7 @@ struct MarkdownText: View {
 }
 
 extension View {
-    func sectionTitle() -> some View { font(.title3.weight(.semibold)).padding(.top, 8) }
+    func sectionTitle() -> some View { brandTitle(.title3).padding(.top, 8) }
 }
 
 func relativeDate(_ iso: String?) -> String {

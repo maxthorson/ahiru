@@ -14,17 +14,17 @@ struct QuestionsView: View {
         let done = app.questions.filter(\.done)
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Questions").font(.largeTitle.bold())
+                Text("Questions").brandTitle(.largeTitle)
 
                 Text("From class").sectionTitle()
-                if marks.isEmpty { Text("No open moments from class.").foregroundStyle(.secondary) }
+                if marks.isEmpty { Text("No open moments from class.").foregroundStyle(Brand.inkSecondary) }
                 ForEach(marks, id: \.1.id) { l, m in
                     HStack(alignment: .firstTextBaseline) {
                         MarkTag(kind: m.kind)
                         Text(m.text.isEmpty ? "(no note)" : m.text)
-                        Text("\(l.title) at \(formatTime(m.t))").font(.caption).foregroundStyle(.secondary)
+                        Text("\(l.title) at \(formatTime(m.t))").font(.caption).foregroundStyle(Brand.inkSecondary)
                         Spacer()
-                        Button("Open class") { app.route = .lecture(l.id) }.buttonStyle(.link).font(.caption)
+                        Button("Open class") { app.route = .lecture(l.id) }.buttonStyle(.textLink).font(.caption)
                         Button("Study this") {
                             app.startThread(goal: m.text.isEmpty ? "Something confused me in lecture" : m.text,
                                             title: m.text.isEmpty ? "Lost at \(formatTime(m.t))" : m.text, lectureId: l.id,
@@ -36,13 +36,13 @@ struct QuestionsView: View {
                 }
 
                 Text("For my TA or professor").sectionTitle()
-                if ta.isEmpty { Text("When you’re stuck after a couple of tries, Ahiru can draft a question to bring to office hours.").foregroundStyle(.secondary) }
+                if ta.isEmpty { Text("When you’re stuck after a couple of tries, Ahiru can draft a question to bring to office hours.").foregroundStyle(Brand.inkSecondary) }
                 ForEach(ta) { q in row(q, copy: true) }
 
                 Text("To research").sectionTitle()
                 Text("Research with real, checked, linked sources isn’t built yet; it’s planned next. Until then these are saved here, and studying one uses Ahiru’s own knowledge, not outside sources.")
-                    .font(.caption).foregroundStyle(.secondary)
-                if research.isEmpty { Text("Nothing saved for research.").foregroundStyle(.secondary) }
+                    .font(.caption).foregroundStyle(Brand.inkSecondary)
+                if research.isEmpty { Text("Nothing saved for research.").foregroundStyle(Brand.inkSecondary) }
                 ForEach(research) { q in row(q, copy: false) }
 
                 if !done.isEmpty {
@@ -60,7 +60,7 @@ struct QuestionsView: View {
             Text(q.text).textSelection(.enabled)
             HStack {
                 Text([app.lecture(q.lectureId)?.title, relativeDate(q.createdAt)].compactMap { $0 }.joined(separator: " · "))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(Brand.inkSecondary)
                 Spacer()
                 if copy {
                     Button("Copy") {
@@ -71,12 +71,12 @@ struct QuestionsView: View {
                 } else {
                     Button("Study this") { app.startThread(goal: q.text, lectureId: q.lectureId, origin: Origin(type: "question", questionId: q.id), firstMessage: q.text) }
                 }
-                if let tid = q.threadId, app.thread(tid) != nil { Button("Session") { app.route = .thread(tid) }.buttonStyle(.link) }
-                Button(q.done ? "Reopen" : "Done") { app.toggleQuestionDone(q.id) }.buttonStyle(.link)
-                Button("Delete", role: .destructive) { app.deleteQuestion(q.id) }.buttonStyle(.link)
+                if let tid = q.threadId, app.thread(tid) != nil { Button("Session") { app.route = .thread(tid) }.buttonStyle(.textLink) }
+                Button(q.done ? "Reopen" : "Done") { app.toggleQuestionDone(q.id) }.buttonStyle(.textLink)
+                Button("Delete", role: .destructive) { app.deleteQuestion(q.id) }.buttonStyle(.textLink)
             }
             .font(.caption)
-            Divider()
+            Divider().padding(.top, 4)
         }
     }
 }

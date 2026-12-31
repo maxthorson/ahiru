@@ -20,15 +20,13 @@ struct SettingsView: View {
                 }
                 TextField("Ollama address", text: $draft.ollamaUrl)
                 if let s = app.llmStatus {
-                    Label(s.ok ? "Ready" : s.message + (s.hint.isEmpty ? "" : " " + s.hint), systemImage: s.ok ? "checkmark.circle" : "exclamationmark.triangle")
-                        .foregroundStyle(s.ok ? .green : .orange)
+                    StatusLabel(text: s.ok ? "Ready" : s.message + (s.hint.isEmpty ? "" : " " + s.hint), ok: s.ok)
                 }
                 Text("Using Claude in the cloud with your own API key, for laptops that can’t run a local model, is planned for a later version. It will always be an explicit opt-in.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Transcribing recordings") {
-                Label(app.whisper.message, systemImage: app.whisper.ok ? "checkmark.circle" : "exclamationmark.triangle")
-                    .foregroundStyle(app.whisper.ok ? .green : .orange)
+                StatusLabel(text: app.whisper.message, ok: app.whisper.ok)
             }
             Section("Your data") {
                 Text("Recordings, transcripts, notes, study sessions and memories are plain files in \(app.store.root.path). Back it up, inspect it, or delete it like any folder.")
@@ -43,6 +41,7 @@ struct SettingsView: View {
                 Spacer()
                 Button("Save") { app.saveSettings(draft) }
                     .keyboardShortcut(.defaultAction)
+                    .buttonStyle(.prominent)
                     .disabled(draft == app.settings)
             }
             .padding(12)
@@ -50,6 +49,17 @@ struct SettingsView: View {
         .onAppear {
             if !loaded { draft = app.settings; loaded = true }
             Task { await app.refreshStatus() }
+        }
+    }
+}
+
+/// Ready or not: color on the icon, words in the normal text color so they stay readable.
+private struct StatusLabel: View {
+    let text: String
+    let ok: Bool
+    var body: some View {
+        Label { Text(text) } icon: {
+            Image(systemName: ok ? "checkmark.circle" : "exclamationmark.triangle").foregroundStyle(ok ? Brand.you : Brand.lost)
         }
     }
 }

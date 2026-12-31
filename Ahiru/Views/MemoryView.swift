@@ -10,9 +10,9 @@ struct MemoryView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("What helps me").font(.largeTitle.bold())
+                Text("What helps me").brandTitle(.largeTitle)
                 Text("Notes about what has helped you learn. Ahiru reads the ones that are **on** at the start of each study session and treats them as hints worth trying, not rules. Ahiru only suggests one after you’ve solved a fresh problem on your own, and nothing is saved unless you choose to save it.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Brand.inkSecondary)
                 Card {
                     Text("Add your own").font(.headline)
                     TextField("e.g. Drawing the circuit and tracing it with my finger helps more than equations at first.", text: $newText, axis: .vertical)
@@ -24,13 +24,17 @@ struct MemoryView: View {
                     .disabled(newText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 if app.memory.isEmpty {
-                    Text("Nothing yet. When you crack a fresh problem on your own, Ahiru will ask if you want to remember what helped.")
-                        .foregroundStyle(.secondary)
+                    HStack(spacing: 14) {
+                        Duck(height: 56)
+                        Text("Nothing yet. When you crack a fresh problem on your own, Ahiru will ask if you want to remember what helped.")
+                            .foregroundStyle(Brand.inkSecondary)
+                    }
+                    .padding(.top, 6)
                 }
                 ForEach(app.memory) { m in MemoryRow(item: m, onDelete: { toDelete = m }) }
             }
             .padding(24)
-            .frame(maxWidth: 820, alignment: .leading)
+            .frame(maxWidth: 860, alignment: .leading)
         }
         .navigationTitle("What helps me")
         .confirmationDialog("Delete this memory?", isPresented: Binding(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } })) {
@@ -53,25 +57,25 @@ struct MemoryRow: View {
                 .font(.body)
                 .onSubmit { app.updateMemory(item.id, text: text) }
                 .accessibilityLabel("Memory text")
-                .opacity(item.enabled ? 1 : 0.55) // fade the memory, not the switch that turns it back on
+                .opacity(item.enabled ? 1 : 0.75) // fade the memory, not the switch that turns it back on
             HStack {
                 Tag(text: item.evidence == "solved_fresh" ? "You solved a fresh problem after this" : "You wrote this",
-                    color: item.evidence == "solved_fresh" ? .green : .secondary)
+                    color: item.evidence == "solved_fresh" ? Brand.you : Brand.inkSecondary)
                     .fixedSize()
-                if let topic = item.topic, !topic.isEmpty { Text(topic).font(.caption).foregroundStyle(.secondary) }
-                Text(relativeDate(item.createdAt) + (item.edited == true ? " · edited" : "")).font(.caption).foregroundStyle(.secondary)
-                if let tid = item.threadId, app.thread(tid) != nil { Button("Open session") { app.route = .thread(tid) }.buttonStyle(.link).font(.caption) }
+                if let topic = item.topic, !topic.isEmpty { Text(topic).font(.caption).foregroundStyle(Brand.inkSecondary) }
+                Text(relativeDate(item.createdAt) + (item.edited == true ? " · edited" : "")).font(.caption).foregroundStyle(Brand.inkSecondary)
+                if let tid = item.threadId, app.thread(tid) != nil { Button("Open session") { app.route = .thread(tid) }.buttonStyle(.textLink).font(.caption) }
                 Spacer()
             }
             .lineLimit(1)
-            .opacity(item.enabled ? 1 : 0.55)
+            .opacity(item.enabled ? 1 : 0.75)
             HStack {
                 Toggle("Ahiru uses this", isOn: Binding(get: { item.enabled }, set: { app.updateMemory(item.id, enabled: $0) }))
                     .toggleStyle(.switch).controlSize(.small).font(.caption)
                     .fixedSize()
                 Spacer()
                 if text != item.text { Button("Save edit") { app.updateMemory(item.id, text: text) }.font(.caption) }
-                Button("Delete…", role: .destructive, action: onDelete).buttonStyle(.link).font(.caption)
+                Button("Delete…", role: .destructive, action: onDelete).buttonStyle(.textLink).font(.caption)
             }
         }
         .onAppear { text = item.text }
