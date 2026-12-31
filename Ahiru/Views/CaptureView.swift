@@ -23,7 +23,7 @@ struct CaptureView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading) {
-                        Text(l.title).font(.title.bold())
+                        Text(l.title).brandTitle(.title)
                         if !l.course.isEmpty { Text(l.course).foregroundStyle(.secondary) }
                     }
                     Spacer()
@@ -40,13 +40,13 @@ struct CaptureView: View {
                         Label("Lost me here", systemImage: "exclamationmark.bubble").padding(.vertical, 6).padding(.horizontal, 4)
                     }
                     .keyboardShortcut("1", modifiers: .control)
-                    .tint(.orange)
+                    .buttonStyle(.prominent)
                     .help("⌃1")
                     Button { mark(.question) } label: {
                         Label("Question / rabbit hole", systemImage: "questionmark.circle").padding(.vertical, 6).padding(.horizontal, 4)
                     }
                     .keyboardShortcut("2", modifiers: .control)
-                    .tint(.teal)
+                    .buttonStyle(.prominent(Brand.question, label: Brand.onQuestion))
                     .help("⌃2")
                     Text("⌃1  ⌃2").font(.caption.monospaced()).foregroundStyle(.secondary)
                     Spacer()
@@ -66,7 +66,7 @@ struct CaptureView: View {
                         Text("↩ save · esc skip").font(.caption).foregroundStyle(.secondary)
                     }
                     .padding(8)
-                    .tintedSurface(m.kind == .lost ? .orange : .teal, radius: Radius.small)
+                    .tintedSurface(m.kind == .lost ? Brand.bill : Brand.question, radius: Radius.small)
                     .transition(.arrive(from: .top, reduceMotion: reduceMotion))
                     .zIndex(-1) // slides out from behind the mark buttons, not over them
                 }
@@ -76,8 +76,7 @@ struct CaptureView: View {
                     .focused($focus, equals: .notes)
                     .scrollContentBackground(.hidden)
                     .padding(8)
-                    .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Radius.small, style: .continuous).strokeBorder(.separator))
+                    .inputSurface()
                     .frame(minHeight: 120, maxHeight: .infinity)
                     .accessibilityLabel("Your notes")
                     .onChange(of: notes) { _, new in
@@ -115,7 +114,7 @@ struct CaptureView: View {
                         app.setNotes(lectureId, notes)
                         app.endClass(lectureId)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.prominent)
                     .controlSize(.large)
                 }
             }

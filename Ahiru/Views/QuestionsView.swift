@@ -14,7 +14,7 @@ struct QuestionsView: View {
         let done = app.questions.filter(\.done)
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Questions").font(.largeTitle.bold())
+                Text("Questions").brandTitle(.largeTitle)
 
                 Text("From class").sectionTitle()
                 if marks.isEmpty { Text("No open moments from class.").foregroundStyle(.secondary) }

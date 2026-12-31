@@ -29,11 +29,11 @@ struct LectureView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(l.title).font(.largeTitle.bold())
+                            Text(l.title).brandTitle(.largeTitle)
                             Text([l.course, relativeDate(l.createdAt)].filter { !$0.isEmpty }.joined(separator: " · ")).foregroundStyle(.secondary)
                         }
                         if l.kind == "sample" {
-                            Card(tint: .orange) {
+                            Card(tint: Brand.bill) {
                                 Text("**Sample lecture (simulated).** The transcript was written for this demo; it isn’t a real professor or recording. The notes and marked moments are pre-filled as if a student had made them in class. Everything Ahiru generates from it below is real output from your model.")
                                     .font(.callout)
                             }
@@ -48,8 +48,7 @@ struct LectureView: View {
                             .frame(minHeight: 100)
                             .scrollContentBackground(.hidden)
                             .padding(6)
-                            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: Radius.small, style: .continuous).strokeBorder(.separator))
+                            .inputSurface()
                             .accessibilityLabel("Your notes")
                             .onChange(of: notes) { _, new in
                                 guard new != l.notes else { return }
@@ -81,7 +80,7 @@ struct LectureView: View {
 
     private func transcriptPanel(_ l: Lecture) -> some View {
         Card {
-            Text("Add the transcript").font(.title3.bold())
+            Text("Add the transcript").brandTitle(.title3)
             if l.transcriptStatus == "transcribing" {
                 HStack { ProgressView().controlSize(.small); Text("Transcribing on this Mac… a full lecture takes a few minutes. You can keep using Ahiru.") }
             } else {
@@ -92,7 +91,7 @@ struct LectureView: View {
                     if app.whisper.ok {
                         HStack {
                             Button("Transcribe my recording on this Mac") { Task { await app.transcribeRecording(lectureId) } }
-                                .buttonStyle(.borderedProminent)
+                                .buttonStyle(.prominent)
                             Text("Free and private (whisper.cpp).").font(.caption).foregroundStyle(.secondary)
                         }
                     } else {
@@ -168,7 +167,7 @@ struct LectureView: View {
             Card {
                 Text("Ahiru will read the transcript, your notes, and your marked moments, and give you a 3-minute review.")
                 HStack {
-                    Button("Make my review") { app.makeReview(lectureId) }.buttonStyle(.borderedProminent)
+                    Button("Make my review") { app.makeReview(lectureId) }.buttonStyle(.prominent)
                     Text("Runs on \(app.settings.ollamaModel) on this Mac. Usually under a minute.").font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -207,7 +206,7 @@ struct LectureView: View {
                                         origin: Origin(type: "mark", markId: m.id, t: m.t),
                                         firstMessage: "At \(formatTime(m.t)) in lecture \(m.kind == .lost ? "I got lost" : "I had a question")\(m.text.isEmpty ? "." : ": “\(m.text)”")\(seg.map { " (The professor was saying [\($0.id)].)" } ?? "")")
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.prominent)
                     Button("Save for research") { app.saveQuestion(m.text.isEmpty ? "Lecture moment at \(formatTime(m.t))" : m.text, kind: "research", lectureId: lectureId) }
                     Button(m.done == true ? "Reopen" : "Mark done") { app.toggleMarkDone(lectureId, markId: m.id) }.buttonStyle(.link)
                 }
@@ -217,7 +216,7 @@ struct LectureView: View {
     }
 
     private func connectionCard(_ c: Connection, _ l: Lecture) -> some View {
-        Card(tint: .orange) {
+        Card(tint: Brand.inferred) {
             Text("A connection you might have missed").font(.headline)
             ProvenanceBadge(.inferred)
             Text(c.title).bold()
@@ -252,7 +251,7 @@ struct LectureView: View {
                         Text(s.text).textSelection(.enabled)
                     }
                     .padding(4)
-                    .background(highlighted == s.id ? Color.accentColor.opacity(0.18) : .clear, in: RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
+                    .background(highlighted == s.id ? Brand.bill.opacity(0.28) : .clear, in: RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
                     .animation(Motion.standard(reduceMotion: reduceMotion), value: highlighted)
                     .id(s.id)
                 }
@@ -267,7 +266,7 @@ struct LectureView: View {
             }
         } label: {
             HStack {
-                Text("Transcript").font(.title3.weight(.semibold))
+                Text("Transcript").brandTitle(.title3)
                 Text("\(l.segments.count) segments · \(l.transcript?.source ?? "")").font(.caption).foregroundStyle(.secondary)
                 if player?.isPlaying == true { Button("Pause audio") { player?.pause() }.buttonStyle(.link).font(.caption) }
             }

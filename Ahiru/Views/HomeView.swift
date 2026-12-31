@@ -15,7 +15,7 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 if let s = app.llmStatus, !s.ok {
-                    Card(tint: .orange) {
+                    Card(tint: Brand.bill) {
                         Text(s.message).bold()
                         if !s.hint.isEmpty { Text(s.hint).font(.callout).textSelection(.enabled) }
                     }
@@ -30,36 +30,41 @@ struct HomeView: View {
                     }
                 }
 
-                Card {
-                    Text("Stuck on something?").font(.title2.bold())
-                    Text("Paste the problem or just say where you are. “I don’t even know where to start” is a perfectly good first message.")
-                        .foregroundStyle(.secondary)
-                    TextEditor(text: $stuck)
-                        .font(.body)
-                        .frame(minHeight: 70, maxHeight: 140)
-                        .scrollContentBackground(.hidden)
-                        .padding(6)
-                        .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
-                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator))
-                        .accessibilityLabel("What are you stuck on?")
-                    HStack {
-                        Picker("Use a class for context", selection: $stuckLecture) {
-                            Text("Not tied to a class").tag(String?.none)
-                            ForEach(app.lectures.filter(\.hasTranscript)) { l in Text("Use “\(l.title)”").tag(String?.some(l.id)) }
+                VStack(alignment: .leading, spacing: 0) {
+                    BrandLockup()
+                        .padding(.leading, 18)
+                        .offset(y: 4) // feet just over the card's edge
+                        .zIndex(1)
+                    Card {
+                        Text("Stuck on something?").brandTitle(.title2)
+                        Text("Paste the problem or just say where you are. “I don’t even know where to start” is a perfectly good first message.")
+                            .foregroundStyle(.secondary)
+                        TextEditor(text: $stuck)
+                            .font(.body)
+                            .frame(minHeight: 70, maxHeight: 140)
+                            .scrollContentBackground(.hidden)
+                            .padding(6)
+                            .inputSurface()
+                            .accessibilityLabel("What are you stuck on?")
+                        HStack {
+                            Picker("Use a class for context", selection: $stuckLecture) {
+                                Text("Not tied to a class").tag(String?.none)
+                                ForEach(app.lectures.filter(\.hasTranscript)) { l in Text("Use “\(l.title)”").tag(String?.some(l.id)) }
+                            }
+                            .labelsHidden()
+                            .frame(maxWidth: 280)
+                            Spacer()
+                            Button("Start studying") { startStudying() }
+                                .keyboardShortcut(.return, modifiers: .command)
+                                .buttonStyle(.prominent)
+                                .disabled(stuck.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         }
-                        .labelsHidden()
-                        .frame(maxWidth: 280)
-                        Spacer()
-                        Button("Start studying") { startStudying() }
-                            .keyboardShortcut(.return, modifiers: .command)
-                            .buttonStyle(.borderedProminent)
-                            .disabled(stuck.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
 
                 HStack(alignment: .top, spacing: 14) {
                     Card {
-                        Text("Class starting?").font(.title3.bold())
+                        Text("Class starting?").brandTitle(.title3)
                         Text("Take your own notes and mark confusing moments with a keystroke. Recording is optional.")
                             .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         TextField("What’s today’s class? (e.g. Series circuits)", text: $classTitle)
@@ -70,7 +75,7 @@ struct HomeView: View {
                             .disabled(classTitle.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
                     Card {
-                        Text("Have a transcript?").font(.title3.bold())
+                        Text("Have a transcript?").brandTitle(.title3)
                         Text("Bring in a .vtt, .srt or text transcript (Zoom, Panopto, Teams, Otter, Voice Memos), and Ahiru builds your review.")
                             .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         HStack {
@@ -91,7 +96,7 @@ struct HomeView: View {
                                 HStack {
                                     Text(t.title).bold().lineLimit(1)
                                     if t.parentId != nil { Tag(text: "side trip") }
-                                    if t.status == "paused" { Tag(text: "on a break", color: .teal) }
+                                    if t.status == "paused" { Tag(text: "on a break", color: Brand.question) }
                                     Spacer()
                                     Text(relativeDate(t.updatedAt)).font(.caption).foregroundStyle(.secondary)
                                 }
@@ -143,7 +148,7 @@ struct PasteTranscriptSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(lectureId == nil ? "Paste a transcript" : "Attach a transcript").font(.title2.bold())
+            Text(lectureId == nil ? "Paste a transcript" : "Attach a transcript").brandTitle(.title2)
             Text("WebVTT, SRT, timestamped text, or plain text. It stays on this Mac. Only use transcripts you’re allowed to have.")
                 .font(.callout).foregroundStyle(.secondary)
             if lectureId == nil {
@@ -153,7 +158,9 @@ struct PasteTranscriptSheet: View {
             TextEditor(text: $text)
                 .font(.system(.body, design: .monospaced))
                 .frame(minHeight: 260)
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator))
+                .scrollContentBackground(.hidden)
+                .padding(6)
+                .inputSurface()
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
@@ -169,5 +176,6 @@ struct PasteTranscriptSheet: View {
         }
         .padding(20)
         .frame(width: 620)
+        .brandPage()
     }
 }
