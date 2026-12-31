@@ -304,27 +304,31 @@ public func postTurn(_ t: inout StudyThread, assistant msg: inout Message, signa
     let prev = t.messages.last { $0.role == "assistant" && $0.id != msg.id }
     let student = t.messages.last { $0.role == "user" }
     var proposal: MemoryProposal?
-    if var plan = msg.plan, let student {
-        var state = plan.student_state
+    if let student, msg.plan != nil || student.answerCheck?.verdict == "correct" {
+        let check = student.answerCheck
+        let problem = check.flatMap { c in t.messages.first { $0.id == c.problemMessageId } }
+        var state = msg.plan?.student_state ?? "other"
         // "Solved independently" only counts if our last message actually posed a fresh problem.
         if state == "solved_fresh_independently" && prev?.plan?.fresh_problem != true { state = "solved_with_help" }
-        // When their answer was checked, the check decides whether it counts as solving.
-        if let check = student.answerCheck, state == "solved_fresh_independently" || state == "solved_with_help" {
+        // When their answer was checked, the check decides whether it counts as solving. A correct
+        // answer counts even if the model skipped its plan or called it something else; it's
+        // independent only if nothing came between the problem and the answer.
+        if let check {
+            let claimsSolved = state == "solved_fresh_independently" || state == "solved_with_help"
             switch check.verdict {
-            case "correct": break
-            case "incorrect", "partly_correct": state = "wrong_answer"
-            case "not_an_answer": state = "other"
-            default: state = "solved_with_help" // the check failed; don't claim more than we know
+            case "correct": state = check.problemMessageId == prev?.id ? "solved_fresh_independently" : "solved_with_help"
+            case "incorrect", "partly_correct": if claimsSolved { state = "wrong_answer" }
+            case "not_an_answer": if claimsSolved { state = "other" }
+            default: if claimsSolved { state = "solved_with_help" } // the check failed; don't claim more than we know
             }
         }
-        plan.student_state = state
-        msg.plan = plan
+        msg.plan?.student_state = state
 
         if state == "didnt_click", signal != "didnt_click", let prev, let pp = prev.plan, teaching.contains(pp.approach),
            let i = t.approaches.firstIndex(where: { $0.messageId == prev.id }), t.approaches[i].outcome == "pending" {
             t.approaches[i].outcome = "didnt_click"
         }
-        let topic = plan.topic.isEmpty ? nil : plan.topic
+        let topic = [msg.plan?.topic, problem?.plan?.topic].compactMap { $0 }.first { !$0.isEmpty }
         switch state {
         case "said_understood": t.evidence.append(Evidence(kind: "said_understood", at: student.at, messageId: student.id, topic: topic))
         case "solved_with_help": t.evidence.append(Evidence(kind: "solved_with_help", at: student.at, messageId: student.id, topic: topic))
@@ -334,9 +338,13 @@ public func postTurn(_ t: inout StudyThread, assistant msg: inout Message, signa
             let helpedIdx = t.approaches.lastIndex { $0.outcome != "didnt_click" && teaching.contains($0.approach) }
             if let i = helpedIdx { t.approaches[i].outcome = "helped" }
             let approach = helpedIdx.map { t.approaches[$0].approach }
-            let fallback = "\((approachLabels[approach ?? ""] ?? "This approach").capitalizedFirst) helped you with \(plan.topic.isEmpty ? "this idea" : plan.topic)."
-            proposal = MemoryProposal(text: plainMath(plan.memory_note.isEmpty ? fallback : plan.memory_note), approach: approach,
-                                      topic: plan.topic, evidence: "solved_fresh", threadId: t.id, status: "pending")
+            let note = msg.plan?.memory_note ?? ""
+            let fallback = "\((approachLabels[approach ?? ""] ?? "This approach").capitalizedFirst) helped you with \(topic ?? "this idea")."
+            // With no plan and no approach to credit there's nothing specific to remember.
+            if msg.plan != nil || approach != nil {
+                proposal = MemoryProposal(text: plainMath(note.isEmpty ? fallback : note), approach: approach,
+                                          topic: topic ?? "", evidence: "solved_fresh", threadId: t.id, status: "pending")
+            }
         default: break
         }
     }
