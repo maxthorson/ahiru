@@ -63,7 +63,7 @@ struct HomeView: View {
                 }
 
                 HStack(alignment: .top, spacing: 14) {
-                    Card {
+                    Card(fillHeight: true) {
                         Text("Class starting?").brandTitle(.title3)
                         Text("Take your own notes and mark confusing moments with a keystroke. Recording is optional.")
                             .foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
@@ -74,7 +74,7 @@ struct HomeView: View {
                         Button("Start class", action: startClass)
                             .disabled(classTitle.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
-                    Card {
+                    Card(fillHeight: true) {
                         Text("Have a transcript?").brandTitle(.title3)
                         Text("Bring in a .vtt, .srt or text transcript (Zoom, Panopto, Teams, Otter, Voice Memos), and Ahiru builds your review.")
                             .foregroundStyle(Brand.inkSecondary).fixedSize(horizontal: false, vertical: true)
@@ -85,6 +85,7 @@ struct HomeView: View {
                         Button("Try the sample lecture") { app.loadSample() }
                     }
                 }
+                .fixedSize(horizontal: false, vertical: true)
 
                 let open = app.threads.filter { !$0.messages.isEmpty }.prefix(6)
                 if !open.isEmpty {

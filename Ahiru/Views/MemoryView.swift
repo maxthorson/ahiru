@@ -34,7 +34,7 @@ struct MemoryView: View {
                 ForEach(app.memory) { m in MemoryRow(item: m, onDelete: { toDelete = m }) }
             }
             .padding(24)
-            .frame(maxWidth: 820, alignment: .leading)
+            .frame(maxWidth: 860, alignment: .leading)
         }
         .navigationTitle("What helps me")
         .confirmationDialog("Delete this memory?", isPresented: Binding(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } })) {

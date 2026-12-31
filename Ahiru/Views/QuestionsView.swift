@@ -76,7 +76,7 @@ struct QuestionsView: View {
                 Button("Delete", role: .destructive) { app.deleteQuestion(q.id) }.buttonStyle(.textLink)
             }
             .font(.caption)
-            Divider()
+            Divider().padding(.top, 4)
         }
     }
 }

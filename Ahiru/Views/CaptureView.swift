@@ -42,13 +42,14 @@ struct CaptureView: View {
                     .keyboardShortcut("1", modifiers: .control)
                     .buttonStyle(.prominent)
                     .help("⌃1")
+                    Text("⌃1").font(.caption.monospaced()).foregroundStyle(Brand.inkSecondary).padding(.trailing, 6)
                     Button { mark(.question) } label: {
                         Label("Question / rabbit hole", systemImage: "questionmark.circle").padding(.vertical, 6).padding(.horizontal, 4)
                     }
                     .keyboardShortcut("2", modifiers: .control)
                     .buttonStyle(.prominent(Brand.question, label: Brand.onQuestion))
                     .help("⌃2")
-                    Text("⌃1  ⌃2").font(.caption.monospaced()).foregroundStyle(Brand.inkSecondary)
+                    Text("⌃2").font(.caption.monospaced()).foregroundStyle(Brand.inkSecondary)
                     Spacer()
                     recordControl(l)
                 }
@@ -119,10 +120,11 @@ struct CaptureView: View {
                 }
             }
             .padding(24)
+            // This page doesn't scroll, and without a scroll view macOS gives the toolbar its own
+            // gray strip. An empty one behind the page makes it match the other screens.
+            .background { ScrollView { Color.clear.frame(height: 1) }.accessibilityHidden(true) }
             .animation(Motion.standard(reduceMotion: reduceMotion), value: pendingMark?.id)
             .navigationTitle("In class")
-            // Nothing scrolls under the toolbar here, so it needs no background of its own.
-            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             .onAppear {
                 notes = l.notes
                 DispatchQueue.main.async { loaded = true; focus = .notes }

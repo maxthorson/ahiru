@@ -62,11 +62,13 @@ struct MarkTag: View {
 
 struct Card<Content: View>: View {
     var tint: Color? = nil
+    /// For cards side by side: stretch to the tallest one.
+    var fillHeight = false
     @ViewBuilder var content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 8) { content }
             .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: fillHeight ? .infinity : nil, alignment: .topLeading)
             .modifier(CardBackground(tint: tint))
     }
 }
@@ -101,6 +103,7 @@ struct LectureQuote: View {
             }
         }
         .padding(8)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .tintedSurface(Brand.lecture, radius: Radius.small, strength: 0.07)
     }
 }

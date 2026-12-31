@@ -83,7 +83,7 @@ struct ThreadView: View {
                                 }
                                 Color.clear.frame(height: 1).id("bottom")
                             }
-                            .padding(20)
+                            .padding(24)
                             .frame(maxWidth: 780, alignment: .leading)
                         }
                         .onChange(of: app.failedTurns[threadId] != nil) { proxy.scrollTo("bottom", anchor: .bottom) }
@@ -159,7 +159,7 @@ struct ThreadView: View {
                 .help("Close")
                 .keyboardShortcut(.cancelAction)
         }
-        .padding(.horizontal, 20).padding(.vertical, 8)
+        .padding(.horizontal, 24).padding(.vertical, 8)
     }
 
     // MARK: composer
@@ -188,12 +188,13 @@ struct ThreadView: View {
                     .accessibilityLabel("Your reply")
                 Button("Send", action: send)
                     .buttonStyle(.prominent)
+                    .controlSize(.large) // as tall as the field beside it
                     .disabled(busy || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             Text(busy ? "Ahiru is answering. You can keep typing; send when it’s done." : "↩ send · ⌥↩ new line")
                 .font(.caption).foregroundStyle(Brand.inkSecondary)
         }
-        .padding(.horizontal, 20).padding(.vertical, 12)
+        .padding(.horizontal, 24).padding(.vertical, 12)
         .background(Brand.page)
         .onAppear { composerFocused = true }
     }

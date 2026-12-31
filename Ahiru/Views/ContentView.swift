@@ -75,8 +75,9 @@ struct Sidebar: View {
                 Section("Classes") {
                     ForEach(app.lectures) { l in
                         HStack {
-                            Label(l.title, systemImage: l.isCapturing ? "record.circle" : "book.closed")
-                                .foregroundStyle(l.isCapturing ? .red : .primary)
+                            Label { Text(l.title) } icon: {
+                                if l.isCapturing { Image(systemName: "record.circle").foregroundStyle(.red) } else { Image(systemName: "book.closed") }
+                            }
                             if l.kind == "sample" { Tag(text: "sample", color: Brand.lost) }
                         }
                         .tag(Route.lecture(l.id))
