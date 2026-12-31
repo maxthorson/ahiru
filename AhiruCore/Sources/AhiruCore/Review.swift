@@ -26,6 +26,8 @@ Write a SHORT review the student will actually read in 3 minutes:
 - marks: for EACH student mark, "mark_id" (as given), "context": one or two sentences on what the professor was saying at that moment (based on the transcript near that time), and "first_step": one small, concrete thing the student could think about or try to start untangling it. Do not fully answer their question; leave the thinking to them.
 - connection: ONE interesting link the student might have missed: between two parts of this lecture that the professor didn't explicitly connect, or to an everyday phenomenon, a device, or a nearby topic. It must be something NEW: do not restate an analogy, example, or link the professor already made. Make it short and intriguing enough to be worth a rabbit hole. This is your inference, not something the professor said. "segment_ids" lists the parts of the lecture it builds on.
 
+Write any math as plain text (n², V/R, 3 × 10⁸), never LaTeX: no dollar signs around math and no backslash commands.
+
 Be accurate. Never attribute to the professor anything that is not in the transcript.
 """
 
@@ -63,13 +65,14 @@ public func verifyReview(_ d: [String: Any], lecture: Lecture) -> Review {
     let segs = lecture.segments
     let known = Set(segs.map(\.id))
     let s = { (v: Any?) in (v as? String) ?? "" }
+    let prose = { (v: Any?) in plainMath(s(v)) } // for Ahiru's own words; quotes stay exactly as given
     let idList = { (v: Any?) in ((v as? [Any]) ?? []).compactMap { $0 as? String }.filter { known.contains($0) } }
 
     let ideas: [KeyIdea] = ((d["key_ideas"] as? [[String: Any]]) ?? []).prefix(6).map { k in
         let cited = idList(k["segment_ids"])
         let quote = s(k["quote"])
         let found = quote.isEmpty ? nil : locateQuote(quote, in: segs, prefer: cited)
-        return KeyIdea(title: s(k["title"]), explanation: s(k["explanation"]),
+        return KeyIdea(title: prose(k["title"]), explanation: prose(k["explanation"]),
                        quote: found != nil ? quote : nil,
                        unverifiedQuote: found == nil && !quote.isEmpty ? quote : nil,
                        segmentIds: found ?? cited,
@@ -78,9 +81,9 @@ public func verifyReview(_ d: [String: Any], lecture: Lecture) -> Review {
     let markIds = Set(lecture.marks.map(\.id))
     let marks: [MarkReview] = ((d["marks"] as? [[String: Any]]) ?? []).compactMap { m in
         let id = s(m["mark_id"])
-        return markIds.contains(id) ? MarkReview(markId: id, context: s(m["context"]), firstStep: s(m["first_step"])) : nil
+        return markIds.contains(id) ? MarkReview(markId: id, context: prose(m["context"]), firstStep: prose(m["first_step"])) : nil
     }
     let c = (d["connection"] as? [String: Any]) ?? [:]
-    return Review(summary: s(d["summary"]), keyIdeas: ideas, marks: marks,
-                  connection: Connection(title: s(c["title"]), explanation: s(c["explanation"]), segmentIds: idList(c["segment_ids"]), provenance: "ahiru-inferred"))
+    return Review(summary: prose(d["summary"]), keyIdeas: ideas, marks: marks,
+                  connection: Connection(title: prose(c["title"]), explanation: prose(c["explanation"]), segmentIds: idList(c["segment_ids"]), provenance: "ahiru-inferred"))
 }

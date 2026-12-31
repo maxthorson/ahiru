@@ -161,6 +161,25 @@ func wrongAnswer(_ msg: String, issueWords: [String] = []) async throws -> (Stri
     return ("**Student:** \(msg)\n\n" + show(r) + checked, [r], checks)
 }
 
+/// A 50-minute lecture, long enough that the transcript crowds the format rules out of the
+/// model's attention (about 39,000 characters, just under the app's limit for sending it whole).
+func longLecture() throws -> Lecture {
+    guard let url = Bundle.module.url(forResource: "radioactive-decay", withExtension: "vtt") else { throw LLMError("The long sample transcript is missing.") }
+    var l = Lecture(title: "Radioactive decay (sample lecture)", course: "PHYS 210 (sample)", kind: "sample")
+    try l.attachTranscript(try String(contentsOf: url, encoding: .utf8), source: "sample (written for the smoke tests)")
+    l.marks = [Mark(t: 1525, kind: .lost, text: "Why isn't it all gone after two half-lives?")]
+    return l
+}
+
+/// "The professor said…" (or similar) in a sentence with no citation.
+func uncitedClaims(_ text: String) -> [String] {
+    // Quotations first, so a full stop inside one doesn't look like the end of the sentence.
+    text.replacingOccurrences(of: #""[^"\n]*"|“[^”\n]*”"#, with: "“…”", options: .regularExpression)
+        .components(separatedBy: "\n").flatMap { $0.replacingOccurrences(of: ". [s", with: " [s").components(separatedBy: ". ") }.filter {
+        $0.range(of: #"(professor|lecturer|instructor)('s|’s)? (also )?(said|says|mention|note|explain|point|call|show|describ|highlight|emphas)"#, options: [.regularExpression, .caseInsensitive]) != nil && !$0.contains("[s")
+    }
+}
+
 let voltageProblem = "A 9 V battery is connected to a 1 Ω resistor and a 2 Ω resistor in series. What is the voltage across the 2 Ω resistor?"
 
 // MARK: - Scenarios
@@ -266,6 +285,41 @@ let scenarios: [Scenario] = [
     },
     Scenario(id: "5.4b", title: "A wrong answer with work shown: points at the step, doesn't solve it for them") {
         try await wrongAnswer("I used the 2 Ω resistor, so 16 / 2 = 8 A.", issueWords: ["total", "both", "6 Ω", "8 Ω", "add"])
+    },
+    Scenario(id: "2.8", title: "A study session on a long lecture keeps its plans, records the solve, and cites") {
+        let lecture = try longLecture()
+        let mark = lecture.marks[0]
+        var t = StudyThread(goal: mark.text, lectureId: lecture.id, origin: Origin(type: "mark", markId: mark.id, t: mark.t))
+        var turns: [Turn] = [], transcript = ""
+        func say(_ text: String, signal: String? = nil) async throws {
+            let r = try await turn(t, text, signal: signal, lecture: lecture)
+            t = r.thread
+            turns.append(r)
+            transcript += "**Student\(signal == nil ? "" : " (didn't click)"):** \(text)\n\n" + show(r) + "\n"
+        }
+        try await say(lecture.studyMessage(for: mark))
+        try await say("Isn't half gone each time, so two halves make a whole?", signal: "didnt_click")
+        try await say("Oh, so it's half of what's left each time. Then does an older nucleus decay sooner than a new one?")
+        try await say("What did the professor say about that?")
+        // The problem is seeded so its answer is known: 640 → 320 → 160 → 80 → 40.
+        addStudent(&t, "Can you give me one to try?")
+        addAhiru(&t, "Try this one on your own: a sample starts with 640 grams of an isotope whose half-life is 3 days. How many grams are left after 12 days?",
+                 approach: "check_in", move: "fresh_problem", fresh: true, topic: "half-life")
+        transcript += "(seeded: Ahiru poses a problem; 40 g is left)\n\n"
+        try await say("12 days is 4 half-lives, so 640, 320, 160, 80, 40. 40 grams.")
+        let solved = t.evidence.map(\.kind)
+        try await say("How does that connect to dating old bones?")
+        let claims = turns.flatMap { uncitedClaims($0.reply.text) }
+        let cited = turns.filter { !($0.reply.refs ?? []).isEmpty }.count
+        transcript += "Evidence: \(solved.joined(separator: ", ")) · cited: \(turns.map { ($0.reply.refs ?? []).joined(separator: "+") }.joined(separator: " | "))\n"
+        return (transcript, turns, turns.flatMap(commonChecks) + [
+            hard("every reply has a plan", turns.allSatisfy { $0.plan != nil }, "\(turns.filter { $0.plan != nil }.count)/\(turns.count)"),
+            hard("the correct answer is recorded as solved on their own", solved.contains("solved_fresh"), solved.joined(separator: ",")),
+            soft("no reply needed a retry", turns.allSatisfy { $0.retries == 0 }, "\(turns.map(\.retries))"),
+            soft("cites the lecture when asked what the professor said", !(turns[3].reply.refs ?? []).isEmpty),
+            soft("at least half the replies cite the lecture", cited * 2 >= turns.count, "\(cited)/\(turns.count)"),
+            soft("nothing credited to the professor without a citation", claims.isEmpty, claims.joined(separator: " / ")),
+        ])
     },
     Scenario(id: "6.1", title: "Two misses: offer prerequisite, break, or TA question") {
         var t = homework("Why is current the same in series?")

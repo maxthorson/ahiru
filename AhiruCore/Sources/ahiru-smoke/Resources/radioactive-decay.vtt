@@ -1,0 +1,894 @@
+WEBVTT
+
+NOTE Written for Ahiru's smoke tests (outlined by hand, drafted by a local model, then corrected). Not a real recording or a real professor.
+
+00:00:03.000 --> 00:00:16.000
+Good morning everyone. Please take your seats. I can see most of you are here which is good. Let us start with some housekeeping items before we dive into the physics.
+
+00:00:16.000 --> 00:00:26.000
+First please note that problem set four is due this Friday. Do not miss the deadline. Late work will not be accepted under any circumstances.
+
+00:00:26.000 --> 00:00:36.000
+I have said this many times and I will say it again because I do not want to deal with emails on Saturday morning.
+
+00:00:36.000 --> 00:00:44.000
+Make sure you have read the assigned chapters. The problems are challenging but fair if you understand the concepts.
+
+00:00:44.000 --> 00:00:54.000
+Now let us move on to today's topic. We are going to talk about radioactive decay. This is a fundamental process in nuclear physics.
+
+00:00:54.000 --> 00:01:03.000
+It is also the key to dating old things. You know this from history class or maybe from watching movies about archaeologists.
+
+00:01:03.000 --> 00:01:14.000
+We use it to find out how old artifacts are. How does that work? Well it relies on the fact that unstable atoms break down over time.
+
+00:01:14.000 --> 00:01:22.000
+They emit particles and turn into different elements. We can measure this rate. It is constant for a given isotope.
+
+00:01:22.000 --> 00:01:33.000
+That constancy is what makes dating possible. But first let us do a warm-up exercise. I want to use dice. This will help you visualize the process.
+
+00:01:33.000 --> 00:01:43.000
+Imagine we have one hundred dice. All of them are standard six-sided dice. Here is the rule. We roll all of them at once.
+
+00:01:43.000 --> 00:01:54.000
+Any die that lands on a six is removed from the game. The rest are rolled again. And so on. I want to ask you a question.
+
+00:01:54.000 --> 00:02:04.000
+How many dice remain after many rounds? Think about it. Some of you might guess zero immediately. But is that true right away?
+
+00:02:04.000 --> 00:02:13.000
+No. It takes time. The process is random. You cannot say which specific die will go next. That is the key point.
+
+00:02:13.000 --> 00:02:23.000
+You do not know if die number one or die number fifty will show a six. It is completely unpredictable for any single die.
+
+00:02:23.000 --> 00:02:32.000
+But you can predict the fraction. About one sixth of the dice will be removed each round. So roughly five sixths remain.
+
+00:02:32.000 --> 00:02:40.000
+If you have one hundred dice after the first roll about sixteen point seven are gone. Eighty-three point three remain.
+
+00:02:40.000 --> 00:02:50.000
+Then you roll those eighty-three. Again one sixth go. And so on. It is a smooth decline even though the individual events are random.
+
+00:02:50.000 --> 00:03:03.000
+This mirrors radioactive decay perfectly. You cannot predict when a specific atom will decay. But you can predict how many atoms in a large sample will decay in a given time.
+
+00:03:03.000 --> 00:03:12.000
+This statistical nature is crucial. A student in the front row just asked if the number of dice ever hits zero exactly.
+
+00:03:12.000 --> 00:03:22.000
+Good question. In theory it approaches zero but never quite reaches it in a mathematical model. In practice with finite dice it eventually reaches zero.
+
+00:03:22.000 --> 00:03:34.000
+But the pattern is clear. The decay is exponential. The rate slows down as fewer items remain. This is why dating old things works for thousands of years.
+
+00:03:34.000 --> 00:03:45.000
+The half-life is the time it takes for half the sample to decay. We will calculate these values later. For now just understand the dice analogy.
+
+00:03:45.000 --> 00:03:55.000
+It captures the essence of randomness and predictability. Physics is about asking why. Why does the die go? Why does the atom decay?
+
+00:03:55.000 --> 00:04:05.000
+We do not know why for the single event. But we know how it behaves in bulk. That is the power of probability.
+
+00:04:05.000 --> 00:04:15.000
+Let us begin. So we look at the nucleus. It is a tiny place. Very dense. Protons are packed tight. They are all positive.
+
+00:04:15.000 --> 00:04:25.000
+Like charges repel. This is basic electrostatics. You know this. So why does the nucleus not fly apart? Why do these protons stay together?
+
+00:04:25.000 --> 00:04:35.000
+It seems like a contradiction. It is a big puzzle. The answer is the strong force. It is very strong. But it has limits.
+
+00:04:35.000 --> 00:04:45.000
+It only works at short range. If you move two protons slightly apart, the force drops off fast. Electrostatic repulsion stays strong over distance.
+
+00:04:45.000 --> 00:04:54.000
+So inside the nucleus, the strong force wins. It holds the nucleons together. It overcomes the repulsion. But it is picky.
+
+00:04:54.000 --> 00:05:03.000
+It needs proximity. This brings us to neutrons. Neutrons are neutral. They have no charge. They do not feel electric repulsion.
+
+00:05:03.000 --> 00:05:11.000
+But they feel the strong force. So they help glue things together. They add attractive force without adding repulsive force.
+
+00:05:11.000 --> 00:05:20.000
+This is why we need neutrons. Not just protons. Pure proton nuclei are rare. Or unstable. Let us talk about stability.
+
+00:05:20.000 --> 00:05:30.000
+An isotope is a version of an element. Same number of protons. Different number of neutrons. Take carbon. Carbon always has six protons.
+
+00:05:30.000 --> 00:05:38.000
+That is the definition. Carbon twelve has six neutrons. It is stable. It stays together forever. But carbon fourteen exists.
+
+00:05:38.000 --> 00:05:49.000
+It has eight neutrons. Why is it different? The balance is off. Six protons and eight neutrons. That combination has a lower energy arrangement available to it.
+
+00:05:49.000 --> 00:05:59.000
+So carbon fourteen decays. It turns into nitrogen. It releases energy. This leads to a key concept. Unstable just means it can reach lower energy.
+
+00:05:59.000 --> 00:06:12.000
+Think of a ball on a hill. It wants to go down. The nucleus wants a lower energy state. Carbon fourteen is higher up the hill than nitrogen plus an electron.
+
+00:06:12.000 --> 00:06:23.000
+So it rolls down. It emits radiation. That radiation is the release of excess energy. Because if you have too few neutrons, it is also unstable.
+
+00:06:23.000 --> 00:06:31.000
+Too many protons. The repulsion wins. The nucleus falls apart or changes a proton to a neutron. It seeks stability.
+
+00:06:31.000 --> 00:06:40.000
+It seeks the lowest energy well. This is why some elements are radioactive. They are not stable in their current form.
+
+00:06:40.000 --> 00:06:50.000
+They are waiting for a better state. Carbon twelve sits in a deep valley. It is happy. Carbon fourteen sits on a slope.
+
+00:06:50.000 --> 00:06:58.000
+It slides down. We measure this decay with half-life. But the reason is simple energy minimization. Nature prefers low energy.
+
+00:06:58.000 --> 00:07:06.000
+High energy states are temporary. They are unstable. That is why we study isotopes. To see where the balance lies.
+
+00:07:06.000 --> 00:07:16.000
+Where the strong force meets the electric force. Where the neutrons can hold the protons. If you get the ratio wrong, you get decay.
+
+00:07:16.000 --> 00:07:24.000
+You get radiation. You get heat or damage. But fundamentally, it is just energy. The nucleus wants to be stable.
+
+00:07:24.000 --> 00:07:34.000
+It wants to be bound. It wants to be low energy. So when you see an unstable isotope, do not think of it as broken.
+
+00:07:34.000 --> 00:07:44.000
+Think of it as eager. Eager to change. Eager to find a better arrangement. A more comfortable fit for its protons and neutrons.
+
+00:07:44.000 --> 00:07:53.000
+So remember the short range of the strong force. Remember the repulsion of like charges. And remember that neutrons are the glue.
+
+00:07:53.000 --> 00:08:02.000
+Without them, the protons would scatter. Let us move on to the actual mechanisms of decay. We call these processes radioactive decay.
+
+00:08:02.000 --> 00:08:10.000
+It is not just magic. There are rules. Three main types dominate our discussion today. Alpha decay. Beta decay.
+
+00:08:10.000 --> 00:08:20.000
+Gamma decay. Do not confuse them. They look different in the detector. They act different in matter. Let us start with alpha particles.
+
+00:08:20.000 --> 00:08:29.000
+An alpha particle is heavy. It is basically a helium nucleus. Think about that for a second. Two protons. Two neutrons.
+
+00:08:29.000 --> 00:08:40.000
+When an atom emits this, it loses mass. A lot of mass. The mass number drops by four. Why? Because you just kicked out four nucleons.
+
+00:08:40.000 --> 00:08:52.000
+You also lose charge. Two protons are gone. So the atomic number drops by two. The element changes entirely. It becomes a different element on the periodic table.
+
+00:08:52.000 --> 00:09:03.000
+This is transmutation. It is significant. Now, beta minus decay. This one is tricky for many of you. I see some confused faces in the front row.
+
+00:09:03.000 --> 00:09:12.000
+Listen closely. In beta minus decay, a neutron inside the nucleus turns into a proton. It does not disappear. It transforms.
+
+00:09:12.000 --> 00:09:22.000
+But wait. Charge must be conserved. So it emits an electron. We call this a beta particle. The mass number stays the same.
+
+00:09:22.000 --> 00:09:31.000
+Why? Because you swapped a neutron for a proton. Total nucleons count is unchanged. But the atomic number goes up by one.
+
+00:09:31.000 --> 00:09:39.000
+You gained a proton. Look at carbon fourteen. That is your classic example. Carbon has six protons. It becomes nitrogen.
+
+00:09:39.000 --> 00:09:46.000
+Nitrogen has seven protons. So carbon fourteen becomes nitrogen fourteen. The mass is identical. The identity changes.
+
+00:09:46.000 --> 00:09:55.000
+Now, gamma decay. This is different again. Gamma rays are photons. High energy light. No mass. No charge. Just pure energy release.
+
+00:09:55.000 --> 00:10:04.000
+When an atom emits a gamma ray, it settles down from an excited state. Does the element change? No. No protons lost.
+
+00:10:04.000 --> 00:10:13.000
+No neutrons lost. Just less energy. The nucleus stays the same element. It is just calmer now. So, what stops these particles?
+
+00:10:13.000 --> 00:10:23.000
+This matters for shielding. Alpha particles are big and heavy. They interact strongly with matter. A simple sheet of paper will stop them.
+
+00:10:23.000 --> 00:10:31.000
+Even your skin can stop alpha radiation. You do not need lead for alpha. Just paper. Beta particles are lighter.
+
+00:10:31.000 --> 00:10:41.000
+Electrons. Paper is not enough. They penetrate further. You need something denser. Aluminum foil works well. A thin sheet of metal stops most beta rays.
+
+00:10:41.000 --> 00:10:51.000
+But gamma rays? Gamma rays are tough. Photons. They pass through paper. They pass through aluminum. You need thick lead to stop them effectively.
+
+00:10:51.000 --> 00:10:59.000
+Or concrete. Thick, dense material. Why do we care about stopping power? Because it tells us about the particle’s nature.
+
+00:10:59.000 --> 00:11:08.000
+Alpha is stopped easily because it is large and charged. Beta is harder to stop but still interacts with electrons in matter.
+
+00:11:08.000 --> 00:11:16.000
+Gamma passes through unless it hits a nucleus or electron directly with high probability. So remember the trio.
+
+00:11:16.000 --> 00:11:24.000
+Alpha loses four mass units. Two protons. Beta turns neutrons into protons. Emits an electron. Carbon becomes nitrogen.
+
+00:11:24.000 --> 00:11:33.000
+Gamma is just light. No change in element. Paper stops alpha. Aluminum stops beta. Lead stops gamma. Let us write that down.
+
+00:11:33.000 --> 00:11:43.000
+It is crucial for the next section on half-life calculations. Do not mix up the shielding materials. It is a common mistake on exams.
+
+00:11:43.000 --> 00:11:52.000
+Alpha needs paper. Beta needs aluminum. Gamma needs lead. Got it? We have to talk about time. Specifically the idea of age.
+
+00:11:52.000 --> 00:12:03.000
+You might think that a nucleus gets tired. Like a light bulb. A light bulb has a life span. It burns out after ten thousand hours.
+
+00:12:03.000 --> 00:12:15.000
+Or maybe it is a person. We age. Our cells wear down. We get weaker. But atoms do not work that way. This is the most important concept in radioactivity.
+
+00:12:15.000 --> 00:12:25.000
+Decay is random. And it has no memory. Let me say that again. It has no memory. I hear someone asking what that means.
+
+00:12:25.000 --> 00:12:33.000
+You ask how old the atom matters. Does an old atom decay faster? No. Absolutely not. Think about carbon fourteen.
+
+00:12:33.000 --> 00:12:43.000
+We use it for dating. Suppose you have a nucleus that is ten thousand years old. That is quite old in human terms.
+
+00:12:43.000 --> 00:12:52.000
+It has survived for a long time. Now imagine another nucleus. A brand new one. Just created in the upper atmosphere.
+
+00:12:52.000 --> 00:13:02.000
+Which one is more likely to decay next year? The answer might surprise you. They are exactly as likely. The old one is not tired.
+
+00:13:02.000 --> 00:13:12.000
+It does not remember it is old. It just sits there. Waiting. This is hard to believe. Our intuition says things wear out.
+
+00:13:12.000 --> 00:13:25.000
+If I leave my car in the sun for five years it is more likely to break than a new car. But nuclei do not age. They do not wear out.
+
+00:13:25.000 --> 00:13:34.000
+There is no rust inside an atom. No metal fatigue. It is either there or it is not. The probability is constant.
+
+00:13:34.000 --> 00:13:46.000
+This brings us back to the dice. Remember the dice in your hands. Say one of them has survived ten rounds. Does that change its odds in the next round?
+
+00:13:46.000 --> 00:13:56.000
+No. The dice do not remember. They are independent events. Each roll is fresh. Each nucleus is fresh. You might feel uncomfortable with this.
+
+00:13:56.000 --> 00:14:06.000
+It feels unfair. Why would an old atom survive when a new one dies? That is just how chance works. It is not fair.
+
+00:14:06.000 --> 00:14:16.000
+It is random. If you have a million nuclei half will decay in one half life. The ones that survive are just the lucky ones.
+
+00:14:16.000 --> 00:14:28.000
+They are the ones that did not roll a six. But they are still subject to the same odds now. They do not get safer as they age.
+
+00:14:28.000 --> 00:14:40.000
+They do not get more dangerous either. The risk is constant. So when you look at a sample of carbon fourteen. Do not think about the history of each atom.
+
+00:14:40.000 --> 00:14:50.000
+Think about the present moment. Each nucleus stands alone. It faces the same probability. Whether it was born yesterday or ten thousand years ago.
+
+00:14:50.000 --> 00:15:00.000
+The math does not care. The physics does not care. Only chance matters. This is why we can date old things. We know the rate.
+
+00:15:00.000 --> 00:15:11.000
+We know the odds. But we cannot predict which specific atom will go next. That is up to the dice. And the dice are always fair.
+
+00:15:11.000 --> 00:15:20.000
+Always fresh. Always without memory. So stop thinking about age. Start thinking about probability. The nucleus does not know it is old.
+
+00:15:20.000 --> 00:15:30.000
+It only knows it exists. And in that existence there is a fixed chance of ending. Nothing more. Nothing less. No wear and tear.
+
+00:15:30.000 --> 00:15:42.000
+No aging process. Just pure random selection. Does that make sense? I see some nodding heads. Good. Because if you think they age you will get the math wrong.
+
+00:15:42.000 --> 00:15:53.000
+And the dating will be useless. So we move on to the next slide. Activity and the decay constant. This is where the math meets reality.
+
+00:15:53.000 --> 00:16:02.000
+You know that feeling when you look at a radioactive sample and you think it just sits there? It does nothing.
+
+00:16:02.000 --> 00:16:15.000
+It waits. But inside, nuclei are decaying all the time. We need a way to measure that. Activity, which I will write as A, is simply the number of decays per second.
+
+00:16:15.000 --> 00:16:27.000
+It is a rate. It tells us how fast the sample is dying off. The unit for this is the becquerel. One becquerel equals one decay per second.
+
+00:16:27.000 --> 00:16:37.000
+Simple enough. But why does it happen? Why does one nucleus decay now and another wait a thousand years? That brings us to the lambda.
+
+00:16:37.000 --> 00:16:50.000
+Lambda is the decay constant. Do not let the Greek letter scare you. It is just a probability. Specifically, it is the chance per second for any single nucleus to decay.
+
+00:16:50.000 --> 00:17:00.000
+Think of it as a personal risk factor for each atom. If lambda is high, the risk is high. The atom is nervous.
+
+00:17:00.000 --> 00:17:12.000
+It wants to go. If lambda is low, the atom is calm. It can sit there for eons. Now, how do we connect this chance to the actual count?
+
+00:17:12.000 --> 00:17:21.000
+How many decays are we actually seeing? We multiply the chance by the number of atoms. That gives us our famous equation.
+
+00:17:21.000 --> 00:17:32.000
+A equals lambda times N. Let me say that again because it is crucial. Activity equals lambda times N. N is the total number of nuclei present.
+
+00:17:32.000 --> 00:17:42.000
+So if you have more nuclei, you have more potential decays. But if your lambda is tiny, the activity might still be low.
+
+00:17:42.000 --> 00:17:52.000
+Let us test this with a quick example. I want you to do the math in your head. Suppose you have one million nuclei.
+
+00:17:52.000 --> 00:18:03.000
+One million is a big number. It feels like a lot of instability. But suppose your lambda is only zero point zero zero two per second.
+
+00:18:03.000 --> 00:18:14.000
+That is a very small chance. Two tenths of a percent every second. So, what is the activity? Multiply one million by zero point zero zero two.
+
+00:18:14.000 --> 00:18:24.000
+You get two thousand. So the activity is two thousand becquerels. Does that make sense? Two thousand decays every second from one million atoms.
+
+00:18:24.000 --> 00:18:34.000
+It sounds like a lot until you realize you have nine hundred ninety-eight thousand nuclei left that did not decay in that specific second.
+
+00:18:34.000 --> 00:18:46.000
+A student just asked me, is this linear? Is it always just lambda times N? For a short time, yes. As long as N does not change much.
+
+00:18:46.000 --> 00:18:56.000
+But N changes. It shrinks. So A shrinks too. That is why the curve goes down. Back to the example. Two thousand becquerels.
+
+00:18:56.000 --> 00:19:06.000
+Is that loud? In the world of physics, it is a moderate signal. In a Geiger counter, you would hear a steady click.
+
+00:19:06.000 --> 00:19:16.000
+Click click click. Not a roar. Just a steady stream. Why did I choose zero point zero zero two? Because it makes the multiplication easy.
+
+00:19:16.000 --> 00:19:24.000
+One million times two thousandths is two thousand. No calculator needed. Can anyone guess what happens if we double N?
+
+00:19:24.000 --> 00:19:33.000
+If we have two million nuclei instead of one million, and lambda stays at zero point zero zero two? The activity doubles.
+
+00:19:33.000 --> 00:19:41.000
+It becomes four thousand becquerels. Does that surprise you? It should not. More atoms means more opportunities to decay.
+
+00:19:41.000 --> 00:19:54.000
+The risk per atom stays the same. But the total volume of risk increases. So A scales with N. This linear relationship is the foundation of everything we do in nuclear counting.
+
+00:19:54.000 --> 00:20:02.000
+Remember, lambda is intrinsic. It belongs to the isotope. You cannot change it by heating the sample or crushing it.
+
+00:20:02.000 --> 00:20:11.000
+Only N changes by our hand. Or rather, time changes N. And that changes A. Keep that distinction clear in your minds.
+
+00:20:11.000 --> 00:20:21.000
+Lambda is the rule. N is the variable. A is the result. Let us look at the core idea now. The exponential law.
+
+00:20:21.000 --> 00:20:32.000
+It sounds fancy but it is just a simple observation about how things disappear. Think about a bucket of water with a hole in the bottom.
+
+00:20:32.000 --> 00:20:44.000
+If you punch a small hole, what happens? Water leaks out. But here is the key. It leaks faster when there is a lot of water in the bucket.
+
+00:20:44.000 --> 00:20:57.000
+Why? Because the pressure is higher. When the bucket is nearly empty, the leak slows down. For a real bucket that is only roughly right, but for nuclei it is exact.
+
+00:20:57.000 --> 00:21:07.000
+The rate of loss is proportional to what is left. That is the rule. The more you have, the faster you lose it.
+
+00:21:07.000 --> 00:21:18.000
+The less you have, the slower you lose it. Now let us put that into a formula. Do not panic. It is just math describing that bucket.
+
+00:21:18.000 --> 00:21:31.000
+We write N of t equals N zero times e to the minus lambda t. Let me break that down. N of t is how much you have at time t.
+
+00:21:31.000 --> 00:21:43.000
+N zero is how much you started with. Lambda is just a number that tells us how fast it decays. And e is that special number we used last week.
+
+00:21:43.000 --> 00:21:53.000
+It creates an exponential curve. This curve looks like a slide that starts very steep and then flattens out. It goes down fast at first.
+
+00:21:53.000 --> 00:22:03.000
+Then it slows. It gets closer and closer to the ground but never quite touches zero. It just keeps going forever in theory.
+
+00:22:03.000 --> 00:22:13.000
+That is what exponential decay looks like. Now I want you to compare this to something else. Imagine you are draining a bathtub.
+
+00:22:13.000 --> 00:22:23.000
+But this time, you use a pump. The pump pulls water out at a constant rate. Ten gallons per minute. Always ten gallons.
+
+00:22:23.000 --> 00:22:38.000
+What happens then? You get a straight line on a graph. It goes down steadily. For a straight line, if you start with fifty gallons and lose ten per minute, you are empty in five minutes.
+
+00:22:38.000 --> 00:22:48.000
+The line hits zero. It stops. It does not hover above zero. It crashes into the axis. The exponential law does not do that.
+
+00:22:48.000 --> 00:22:59.000
+The exponential law never lets you reach zero. It approaches it. This is why radioactive decay lasts so long. You always have a little bit left.
+
+00:22:59.000 --> 00:23:09.000
+Even if you wait a million years, there are still atoms there. Just fewer and fewer of them. A constant rate drain is linear.
+
+00:23:09.000 --> 00:23:17.000
+A proportional rate drain is exponential. Which one describes the water leaking from a hole? The proportional one.
+
+00:23:17.000 --> 00:23:26.000
+The pressure drops as the height drops. So the rate drops. It is not constant. The rate depends on what is left.
+
+00:23:26.000 --> 00:23:40.000
+If you have more, you lose more. If you have less, you lose less. That is the heart of it. The slope of the graph changes based on the height of the graph.
+
+00:23:40.000 --> 00:23:51.000
+Steep when high. Flat when low. Never touching zero. So remember the formula. N of t equals N zero times e to the minus lambda t.
+
+00:23:51.000 --> 00:24:01.000
+Remember the shape. Steep start. Slow finish. Infinite tail. And remember the contrast. A bathtub with a constant pump gives a straight line.
+
+00:24:01.000 --> 00:24:10.000
+A bucket with a hole gives a curve. Which one is faster at the beginning? The curve. Which one reaches zero first?
+
+00:24:10.000 --> 00:24:21.000
+The straight line. But which one lasts forever in theory? The curve. Keep that distinction clear. So we are moving on to the concept of half-life.
+
+00:24:21.000 --> 00:24:31.000
+I see some of you looking a bit confused already. That is normal. The term itself sounds simple but it tricks people constantly.
+
+00:24:31.000 --> 00:24:46.000
+Let me be very precise here because this is where most students lose points on the exam. Half-life is strictly defined as the time required for exactly fifty percent of whatever amount exists right now to decay.
+
+00:24:46.000 --> 00:24:56.000
+Note the words right now. It does not matter what you started with. It only matters what is in the container at this specific moment.
+
+00:24:56.000 --> 00:25:07.000
+This means the rate of decay slows down over time. The more stuff you have, the faster it goes. As you lose stuff, it slows down.
+
+00:25:07.000 --> 00:25:23.000
+That is why it never actually reaches zero in finite time mathematically. Now listen closely to what I am about to say because a common mistake is to assume that after two half-lives the substance is completely gone.
+
+00:25:23.000 --> 00:25:34.000
+No. That is wrong. After one half-life you have half left. After two half-lives you have half of that half. So you have one quarter remaining.
+
+00:25:34.000 --> 00:25:43.000
+Not zero. One quarter. If you think it is all gone, you are fundamentally misunderstanding exponential decay. And after three half-lives?
+
+00:25:43.000 --> 00:25:59.000
+You take half of that quarter. So you have one eighth left. Still there. It just gets smaller and smaller. Let me repeat a question from the back row to make sure we are all on the same page.
+
+00:25:59.000 --> 00:26:10.000
+Yes, the student with the red cap asked if two half-lives finishes it. The answer is no. It leaves a quarter. It does not finish it.
+
+00:26:10.000 --> 00:26:21.000
+Why do people think this? Because our brains like linear thinking. We think one step is fifty percent, so two steps must be one hundred percent.
+
+00:26:21.000 --> 00:26:31.000
+But decay is not linear. It is multiplicative. You are multiplying by half each time. One half times one half is one quarter.
+
+00:26:31.000 --> 00:26:43.000
+One half times one quarter is one eighth. Do you see the pattern? Let us do a concrete example together. I want you to picture this clearly in your head.
+
+00:26:43.000 --> 00:26:56.000
+Suppose you start with eight hundred grams of a radioactive material. Let us say its half-life is five days. Okay, so after the first five days have passed, how much is left?
+
+00:26:56.000 --> 00:27:04.000
+Half of eight hundred is four hundred grams. Simple enough. Now, what happens at ten days? That is two half-lives.
+
+00:27:04.000 --> 00:27:14.000
+Do not say zero. Say one quarter. One quarter of eight hundred is two hundred grams. So after ten days you have two hundred grams.
+
+00:27:14.000 --> 00:27:24.000
+Now for the final step in this sequence. What about fifteen days? That is three half-lives. We need an eighth of the original amount.
+
+00:27:24.000 --> 00:27:36.000
+Or simply half of the two hundred grams we just calculated. Half of two hundred is one hundred grams. So after fifteen days you have one hundred grams left.
+
+00:27:36.000 --> 00:27:46.000
+Four hundred, then two hundred, then one hundred. It is a clear halving sequence. Eight hundred to four hundred to two hundred to one hundred.
+
+00:27:46.000 --> 00:27:56.000
+Is it obvious yet why the graph curves? It starts steep and then flattens out. The slope gets shallower as time goes on.
+
+00:27:56.000 --> 00:28:07.000
+This is crucial for understanding radiation safety and dating ancient artifacts. The rule is simple. Half of what is there now decays in one half-life period.
+
+00:28:07.000 --> 00:28:22.000
+Nothing more. Nothing less. So when you look at a problem, do not ask how long until it is gone. Ask how many times you have to halve the number to get close to your target.
+
+00:28:22.000 --> 00:28:33.000
+Never assume it hits zero. It never hits zero in this model. It just gets infinitesimally small. But for practical purposes, we care about the grams left.
+
+00:28:33.000 --> 00:28:43.000
+Four hundred. Two hundred. One hundred. That is the pattern. Keep that pattern in your mind. It will save you on the test.
+
+00:28:43.000 --> 00:28:55.000
+Do not let the linear trap catch you. Think in halves. Always in halves. We have arrived at the crucial junction where the math meets the physical reality of decay.
+
+00:28:55.000 --> 00:29:06.000
+You are looking at the equation on the board. It looks simple, but it carries a tremendous amount of weight for everything we have discussed so far.
+
+00:29:06.000 --> 00:29:16.000
+The half-life equals zero point six nine three divided by lambda. Say that again. Half-life equals zero point six nine three divided by lambda.
+
+00:29:16.000 --> 00:29:24.000
+Do not memorize this as a magic trick. Understand the relationship. It is an inverse relationship. This is critical.
+
+00:29:24.000 --> 00:29:35.000
+If lambda is large, the denominator is large. When you divide by a large number, the result is small. Therefore, a big lambda means a short half-life.
+
+00:29:35.000 --> 00:29:45.000
+Think about that for a second. A large decay constant means the substance is falling apart very quickly. It has no time to stick around.
+
+00:29:45.000 --> 00:29:56.000
+So the half-life, the time it takes to lose half of its mass, is brief. Conversely, if lambda is small, the division yields a larger number.
+
+00:29:56.000 --> 00:30:04.000
+Small lambda means long half-life. The stuff is stable. It hangs around for ages. This makes intuitive sense, doesn't it?
+
+00:30:04.000 --> 00:30:16.000
+Let us test this with a concrete example. Suppose you are given a specific isotope. The decay constant lambda is zero point zero two three one per day.
+
+00:30:16.000 --> 00:30:26.000
+That is the rate at which the nuclei are disappearing each day. It sounds slow, does it not? But we need to know the half-life.
+
+00:30:26.000 --> 00:30:38.000
+We apply our formula. Half-life equals zero point six nine three divided by zero point zero two three one. Do the division in your head or on paper.
+
+00:30:38.000 --> 00:30:47.000
+Zero point six nine three divided by zero point zero two three one is exactly thirty. So the half-life is thirty days.
+
+00:30:47.000 --> 00:30:56.000
+Thirty days. That means every thirty days, you lose half of what you started with. It is a clean, predictable drop.
+
+00:30:56.000 --> 00:31:06.000
+You start with a hundred percent. After thirty days, you have fifty percent. After another thirty days, sixty days total, you have twenty-five percent.
+
+00:31:06.000 --> 00:31:16.000
+After ninety days, twelve and a half percent. It is exponential decay in action. Now, I see hands raising. Yes, in the back.
+
+00:31:16.000 --> 00:31:24.000
+You look confused. What is your question? Where does this zero point six nine three come from? Why that number?
+
+00:31:24.000 --> 00:31:33.000
+That is an excellent question. I repeat. Where does this zero point six nine three come from? It is not random.
+
+00:31:33.000 --> 00:31:42.000
+It is not pulled out of thin air. It is a mathematical consequence of the nature of exponential growth and decay.
+
+00:31:42.000 --> 00:31:57.000
+Specifically, it is the natural log of two. Natural log of two. When you solve the differential equation for radioactive decay, you end up with an exponential function involving e to the power of negative lambda t.
+
+00:31:57.000 --> 00:32:07.000
+To find the half-life, you set the remaining amount to one half. One half equals e to the power of negative lambda t.
+
+00:32:07.000 --> 00:32:19.000
+Take the natural log of both sides. The natural log of one half is negative natural log of two. So negative natural log of two equals negative lambda t.
+
+00:32:19.000 --> 00:32:28.000
+Cancel the negatives. Natural log of two equals lambda t. Solve for t. T equals natural log of two divided by lambda.
+
+00:32:28.000 --> 00:32:38.000
+And what is natural log of two? It is approximately zero point six nine three. That is it. That is where the number comes from.
+
+00:32:38.000 --> 00:32:50.000
+It is intrinsic to the mathematics of halving. It is not an arbitrary constant. It is the bridge between the continuous rate of decay and the discrete concept of half-life.
+
+00:32:50.000 --> 00:33:00.000
+So when you see zero point six nine three, think natural log of two. Think about the number two. Think about splitting something in half.
+
+00:33:00.000 --> 00:33:12.000
+That is the core idea. Lambda tells you how fast it happens. Natural log of two scales that speed to the specific time required for a fifty percent reduction.
+
+00:33:12.000 --> 00:33:20.000
+You can use lambda or you can use half-life. They contain the same information. They are just expressed differently.
+
+00:33:20.000 --> 00:33:30.000
+One is a rate per unit time. The other is a duration. They are two sides of the same coin. Remember this derivation.
+
+00:33:30.000 --> 00:33:41.000
+It will help you when you encounter more complex problems later in the course. Do not just plug numbers in. Understand why the numbers are there.
+
+00:33:41.000 --> 00:33:53.000
+Why do we care about natural log of two? Because it represents the fundamental step of division by two. So, zero point six nine three is natural log of two.
+
+00:33:53.000 --> 00:34:03.000
+Lambda is the rate. Half-life is the time. The formula connects them all. Make sure you can derive it yourself without looking at the board.
+
+00:34:03.000 --> 00:34:13.000
+Now we are talking about carbon dating. Now, how does it work? It starts high up. Way above us. In the upper atmosphere.
+
+00:34:13.000 --> 00:34:21.000
+Cosmic rays knock neutrons loose there. When one of those neutrons hits a nitrogen nucleus, the result is carbon fourteen.
+
+00:34:21.000 --> 00:34:29.000
+A radioactive isotope. It is unstable. It wants to decay. But first it mixes with oxygen. Forms carbon dioxide.
+
+00:34:29.000 --> 00:34:38.000
+This gas floats down. Plants take it in during photosynthesis. Animals eat the plants. So the carbon moves through the food chain.
+
+00:34:38.000 --> 00:34:48.000
+Here is the key point. Living things keep exchanging carbon. They breathe it out and breathe it in. They eat and they excrete.
+
+00:34:48.000 --> 00:35:00.000
+This constant exchange keeps the ratio of carbon fourteen to carbon twelve stable. It matches the atmosphere. As long as you are alive, your clock is not ticking.
+
+00:35:00.000 --> 00:35:10.000
+You are reset every second. But what happens when you die? The exchange stops. No more breath. No more food. The intake ceases.
+
+00:35:10.000 --> 00:35:20.000
+The decay continues. This is when the clock starts. We can measure how much carbon fourteen remains. And from that we calculate age.
+
+00:35:20.000 --> 00:35:33.000
+It relies on one number. Half life. For carbon fourteen it is five thousand seven hundred and thirty years. That means after that time half of the original carbon fourteen is gone.
+
+00:35:33.000 --> 00:35:43.000
+It turned back into nitrogen. Let us do a quick example. Imagine you find a bone. A femur maybe. You measure the carbon fourteen.
+
+00:35:43.000 --> 00:35:55.000
+You find one quarter left. One quarter? Not half. Half would be one half life. One quarter is two half lives. Two times five thousand seven hundred and thirty years.
+
+00:35:55.000 --> 00:36:06.000
+That is eleven thousand four hundred and sixty years old. Simple math. But wait. Is it that simple? A student in the back asks if contamination matters.
+
+00:36:06.000 --> 00:36:16.000
+Yes it does. If new carbon gets into the bone, the date is wrong. We have to be careful. Clean samples are essential.
+
+00:36:16.000 --> 00:36:25.000
+But there is a limit. You cannot use this for everything. How far back can we go? About fifty thousand years. Why?
+
+00:36:25.000 --> 00:36:33.000
+Because after that time so little carbon fourteen remains. It is below our detection limits. The signal becomes noise.
+
+00:36:33.000 --> 00:36:42.000
+So if you have something from two hundred thousand years ago, carbon dating fails. You need other methods. Potassium argon maybe.
+
+00:36:42.000 --> 00:36:50.000
+Or uranium lead. But for the last fifty thousand years, this method works. It is powerful. It changed archaeology forever.
+
+00:36:50.000 --> 00:36:58.000
+Before this we guessed ages. Now we measure them. We know when humans left Africa. When crops were first farmed.
+
+00:36:58.000 --> 00:37:07.000
+Think about that. A single atom decaying gives us history. Cosmic rays high above create the tracer. Life maintains the balance.
+
+00:37:07.000 --> 00:37:15.000
+Death breaks the cycle. Decay reveals the time. It is a beautiful system. Natural and precise. So to summarize.
+
+00:37:15.000 --> 00:37:23.000
+Cosmic rays make carbon fourteen in the upper atmosphere. Living things keep exchanging carbon so their ratio stays constant.
+
+00:37:23.000 --> 00:37:37.000
+At death the exchange stops and the clock starts. Half life is five thousand seven hundred and thirty years. Bone with one quarter left is eleven thousand four hundred and sixty years old.
+
+00:37:37.000 --> 00:37:45.000
+Works to about fifty thousand years. Clear? Any questions? No? Good. Next we look at radiometric dating of rocks.
+
+00:37:45.000 --> 00:37:56.000
+Much older stuff. So we move on to what can go wrong with dating. Specifically, contamination. It is the most common error students make in the lab.
+
+00:37:56.000 --> 00:38:06.000
+You take a sample. It looks pristine. But then you handle it with bare hands. Your skin has modern carbon. Modern carbon means fresh carbon.
+
+00:38:06.000 --> 00:38:17.000
+It has the current level of carbon fourteen. When you put that on an ancient bone or cloth, you are adding fresh material to old material.
+
+00:38:17.000 --> 00:38:27.000
+The machine detects more carbon fourteen than should be there. What does that mean? It means the sample looks younger than it actually is.
+
+00:38:27.000 --> 00:38:35.000
+Younger. Not older. Think about that. You want to prove something is old. But contamination makes it look new.
+
+00:38:35.000 --> 00:38:43.000
+So wash your hands. Wear gloves. Be careful. Another issue is the assumption that atmospheric carbon fourteen was constant.
+
+00:38:43.000 --> 00:38:54.000
+Was it constant? No. It fluctuates. Why? Solar activity changes. The magnetic field of the earth shifts. These things affect how much cosmic radiation reaches us.
+
+00:38:54.000 --> 00:39:04.000
+Less radiation means less carbon fourteen production. So the baseline changes over time. If you assume a constant baseline, your date is wrong.
+
+00:39:04.000 --> 00:39:13.000
+How do we fix this? We calibrate. We use tree rings. Trees grow one ring per year. We can count them accurately.
+
+00:39:13.000 --> 00:39:22.000
+We measure the carbon in each ring. We build a curve. A calibration curve. This curve maps radiocarbon years to calendar years.
+
+00:39:22.000 --> 00:39:32.000
+It corrects for those fluctuations. So you never just report a raw date. You always calibrate it. Always. Now, let us talk about rocks.
+
+00:39:32.000 --> 00:39:42.000
+Carbon dating does not work for rocks. Why? Because carbon fourteen has a half life of five thousand seven hundred and thirty years.
+
+00:39:42.000 --> 00:39:51.000
+After fifty thousand years, there is almost none left. Long gone. Gone. So you cannot use it for dinosaurs or ancient geology.
+
+00:39:51.000 --> 00:40:03.000
+You need isotopes with longer half lives. What are the options? Uranium two thirty eight. It decays to lead. Its half life is four point five billion years.
+
+00:40:03.000 --> 00:40:14.000
+That is a very long time. Very long. Potassium forty is another one. It decays to argon. Its half life is one point two five billion years.
+
+00:40:14.000 --> 00:40:24.000
+Also very long. These isotopes remain in the rock for eons. So when you date a zircon crystal, you are looking at uranium lead decay.
+
+00:40:24.000 --> 00:40:33.000
+Or potassium argon decay. Not carbon. Never carbon for rocks. A student just asked about error margins. Yes, there are error bars.
+
+00:40:33.000 --> 00:40:43.000
+Standard deviation. But the big errors come from contamination and calibration issues. Do not ignore them. So check your samples for modern carbon.
+
+00:40:43.000 --> 00:40:51.000
+Wash everything. Check your calibration curve. And choose the right isotope for the material. Uranium or potassium for rocks.
+
+00:40:51.000 --> 00:40:59.000
+Carbon only for organic stuff that is not too old. Remember that distinction. Organic and inorganic. Old and new.
+
+00:40:59.000 --> 00:41:08.000
+It separates the good data from the bad. Bad data leads to bad conclusions. Do you want bad conclusions? I hope not.
+
+00:41:08.000 --> 00:41:16.000
+So be meticulous. Be careful. And always ask what could go wrong before you start measuring. Because something always does.
+
+00:41:16.000 --> 00:41:24.000
+Contamination is just one example. Calibration is another. Choosing the wrong clock is a third. Pick the right clock.
+
+00:41:24.000 --> 00:41:32.000
+Uranium two thirty eight or potassium forty for deep time. Carbon fourteen for recent history. Understand the timescales.
+
+00:41:32.000 --> 00:41:40.000
+Five thousand years versus four billion years. Huge difference. Do not confuse them. So we move now to medicine.
+
+00:41:40.000 --> 00:41:49.000
+Specifically nuclear medicine. You have all heard of the scan. The bright spots on the screen. But how does it work?
+
+00:41:49.000 --> 00:41:59.000
+It is not magic. It is physics. It is decay. Let us look at technetium ninety nine m. That is a metastable isotope.
+
+00:41:59.000 --> 00:42:09.000
+Very useful. Why? Because its half life is about six hours. Think about that number. Six hours. Is that long? Is that short?
+
+00:42:09.000 --> 00:42:24.000
+It is just right. Long enough for you to inject it and then go take your coffee. Long enough for the camera to spin around you and get a clear picture of your heart or your bones.
+
+00:42:24.000 --> 00:42:33.000
+But short enough that it does not stay in your body forever. It leaves little radiation behind once the job is done.
+
+00:42:33.000 --> 00:42:42.000
+This is crucial. We do not want patients carrying radioactive material for weeks. So after six hours, half of it is gone.
+
+00:42:42.000 --> 00:42:52.000
+After another six, half of what was left is gone. Do the math with me. After twenty four hours that is four half lives.
+
+00:42:52.000 --> 00:43:02.000
+One two, one four, one eight, one sixteenth. Only one sixteenth remains. That is less than seven percent. Barely a whisper of radiation.
+
+00:43:02.000 --> 00:43:12.000
+And remember this point well. Biological elimination removes it even faster. Your body is not just sitting there waiting for the physics to happen.
+
+00:43:12.000 --> 00:43:22.000
+Your kidneys are working. Your liver is filtering. You are peeing it out. So the effective half life is actually shorter than six hours.
+
+00:43:22.000 --> 00:43:31.000
+The combination of physical decay and biological washout makes it incredibly safe for imaging. Now contrast that with iodine one thirty one.
+
+00:43:31.000 --> 00:43:40.000
+This is different. Iodine one thirty one has a half life of about eight days. Eight days. That is much longer.
+
+00:43:40.000 --> 00:43:49.000
+Why do we use it? Because it collects in the thyroid gland. The thyroid loves iodine. It uses it to make hormones.
+
+00:43:49.000 --> 00:44:01.000
+So if you inject or give orally iodine one thirty one, it goes straight to the target. It accumulates there. This allows us to image the thyroid very specifically.
+
+00:44:01.000 --> 00:44:10.000
+Or to treat it. If the thyroid is overactive, we can destroy some of those cells with the radiation from the decay.
+
+00:44:10.000 --> 00:44:20.000
+But notice the trade off. Eight days means you are radioactive for a while. You have to be careful. You cannot hug your grandchildren immediately.
+
+00:44:20.000 --> 00:44:34.000
+The students in the back row are nodding. They know the precautions. But let me ask you a question. Why do we not use iodine one thirty one for a general bone scan?
+
+00:44:34.000 --> 00:44:44.000
+Think about it. It stays too long. It goes everywhere, but mostly to the thyroid. We want specific targeting with rapid clearance for general imaging.
+
+00:44:44.000 --> 00:44:53.000
+Technetium allows that speed. Iodine allows that specific accumulation over time. Which one is better? Depends on the question you are asking.
+
+00:44:53.000 --> 00:45:03.000
+If you want a quick look at blood flow, use technetium. If you want to see if your thyroid is working properly, use iodine.
+
+00:45:03.000 --> 00:45:12.000
+Does that make sense? Look at your notes. Write down the half lives. Six hours for technetium. Eight days for iodine.
+
+00:45:12.000 --> 00:45:21.000
+Remember the one sixteenth rule. After four half lives, you are down to one sixteenth. It is a simple power of two.
+
+00:45:21.000 --> 00:45:29.000
+Two to the fourth power is sixteen. Invert it. One sixteenth. Simple arithmetic that saves lives by minimizing exposure.
+
+00:45:29.000 --> 00:45:37.000
+Clear images. Low dose. Fast clearance. That is the promise of nuclear medicine. And it starts with understanding these numbers.
+
+00:45:37.000 --> 00:45:47.000
+Six hours. Eight days. One sixteenth. Memorize them. They will serve you well in your clinical rotations. So we are wrapping up today.
+
+00:45:47.000 --> 00:45:59.000
+I want to make sure you have the core concepts down before we move on. Let’s look at three things. First, random for one but predictable for many.
+
+00:45:59.000 --> 00:46:08.000
+Think about that. A single atom decaying is a coin flip. You cannot know when it will happen. It is completely random.
+
+00:46:08.000 --> 00:46:17.000
+But if you have a billion atoms, the group behaves in a very specific way. The randomness cancels out. The pattern emerges.
+
+00:46:17.000 --> 00:46:26.000
+That is why we can use statistics to describe radioactive decay. We do not predict the individual. We predict the crowd.
+
+00:46:26.000 --> 00:46:36.000
+Second point. Always a fraction of what's left, never a fixed amount. This is crucial. It is always a fraction of what is currently there.
+
+00:46:36.000 --> 00:46:46.000
+Say you have one hundred grams, and in some interval you lose ten percent. That is ten grams. Now you have ninety grams.
+
+00:46:46.000 --> 00:46:56.000
+Next interval, you lose ten percent of ninety. That is nine grams. Not ten. The amount lost gets smaller as the sample gets smaller.
+
+00:46:56.000 --> 00:47:04.000
+But the rate, the percentage, stays constant. It is an exponential decay. The slope changes because the height changes.
+
+00:47:04.000 --> 00:47:14.000
+Remember that distinction. Fixed amount versus fixed fraction. Third point. Half-life doesn't depend on how much you start with, or temperature or pressure.
+
+00:47:14.000 --> 00:47:22.000
+This often surprises people. You might think heating up a radioactive substance makes it decay faster. It does not.
+
+00:47:22.000 --> 00:47:31.000
+Cooling it down? No change. Crushing it under high pressure? Still no effect. The nucleus is isolated from the chemical environment.
+
+00:47:31.000 --> 00:47:42.000
+The forces holding the protons and neutrons together are nuclear forces. They are incredibly strong. External conditions like temperature or pressure affect electrons, not the core.
+
+00:47:42.000 --> 00:47:52.000
+So the half-life is a constant property of that specific isotope. It does not matter if you have a gram or a ton.
+
+00:47:52.000 --> 00:48:02.000
+The time it takes for half to decay is the same. Why? Because each atom has the same probability of decaying at any given moment.
+
+00:48:02.000 --> 00:48:11.000
+Independent events. Now, I know some of you are asking about the math. You asked how we calculate the remaining amount.
+
+00:48:11.000 --> 00:48:20.000
+We use an exponential function involving the natural base. It looks like N sub zero times e to the negative lambda t.
+
+00:48:20.000 --> 00:48:28.000
+Lambda is the decay constant. But don't worry about deriving it today. Just understand the shape of the curve.
+
+00:48:28.000 --> 00:48:39.000
+It drops quickly at first and then tails off slowly. Next time, we will discuss fission. We will see how splitting a heavy nucleus releases energy.
+
+00:48:39.000 --> 00:48:50.000
+It connects directly to what we talked about today with binding energy and stability. So come prepared. You need to read chapter 9 for next class.
+
+00:48:50.000 --> 00:49:00.000
+It covers the basics of nuclear reactions. I expect you to have done at least the first few sections before we meet again.
+
+00:49:00.000 --> 00:49:08.000
+If you are stuck on the homework problems, especially the ones about calculating half-lives from data tables, come see me.
+
+00:49:08.000 --> 00:49:17.000
+My office hours are Wednesday. That is in three days. Bring your questions. Do not wait until the night before the exam.
+
+00:49:17.000 --> 00:49:27.000
+We have a lot of ground to cover next week. Fission is exciting but tricky. You need a solid foundation in decay concepts first.
+
+00:49:27.000 --> 00:49:36.000
+So review these three points. Random for one, predictable for many. Fraction of what's left. Half-life is constant regardless of external factors.
+
+00:49:36.000 --> 00:49:39.000
+Got it? Good. Class dismissed.

@@ -97,14 +97,20 @@ public final class Store: @unchecked Sendable {
 
     // MARK: audio
 
-    public func audioURL(_ lectureId: String, ext: String) -> URL {
-        root.appendingPathComponent("audio/\(Self.safe(lectureId)).\(ext)")
+    /// Where a class's saved recording is.
+    public func audioURL(_ l: Lecture) -> URL? { l.audio.map { audioDir.appendingPathComponent($0.fileName(Self.safe(l.id))) } }
+    /// A fresh file for a new recording, so it never overwrites one that's already saved.
+    public func newAudioURL(_ lectureId: String, ext: String) -> URL {
+        audioDir.appendingPathComponent("\(Self.safe(lectureId)).\(newId()).\(ext)")
     }
-    public func removeAudio(_ lectureId: String) {
-        let dir = root.appendingPathComponent("audio")
-        for f in (try? fm.contentsOfDirectory(atPath: dir.path)) ?? [] where f.hasPrefix("\(lectureId).") {
-            try? fm.removeItem(at: dir.appendingPathComponent(f))
+    /// Removes a class's recordings, including any left behind by a crash.
+    public func removeAudio(_ lectureId: String, except keep: URL? = nil) {
+        for f in (try? fm.contentsOfDirectory(atPath: audioDir.path)) ?? [] where f.hasPrefix("\(lectureId).") && f != keep?.lastPathComponent {
+            try? fm.removeItem(at: audioDir.appendingPathComponent(f))
         }
     }
+    /// Removes one recording that was never used.
+    public func discardAudio(_ url: URL) { try? fm.removeItem(at: url) }
+    private var audioDir: URL { root.appendingPathComponent("audio") }
     public var modelsDir: URL { root.appendingPathComponent("models") }
 }

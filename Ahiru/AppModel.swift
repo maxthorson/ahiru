@@ -34,12 +34,6 @@ enum ModelJob {
     static func review(_ lectureId: String) -> String { "review:\(lectureId)" }
 }
 
-/// When to tell the student a model looks stuck (seconds since it last produced anything).
-enum StallTiming {
-    static let slow: TimeInterval = 30
-    static let offerRestart: TimeInterval = 150
-}
-
 enum RestartState: Equatable {
     case idle, restarting
     case failed(String)
@@ -241,20 +235,25 @@ final class AppModel {
 
     // MARK: recording
 
+    @ObservationIgnored private var startingRecording = false
+
     func startRecording(_ id: String) async {
-        guard let l = lecture(id) else { return }
-        let offset = l.isCapturing ? elapsed(l) : 0
-        store.removeAudio(id)
+        // A second click while macOS is still asking about the microphone changes nothing.
+        guard !startingRecording, !recorder.isRecording else { return }
+        startingRecording = true
+        defer { startingRecording = false }
         do {
-            try await recorder.start(lectureId: id, url: store.audioURL(id, ext: "caf"))
-            modifyLecture(id) { $0.audio = AudioInfo(ext: "caf", startOffset: offset) }
+            guard let l = try await beginRecording(id, store: store, mic: recorder, current: { lecture(id) }) else { return }
+            if let i = lectures.firstIndex(where: { $0.id == id }) { lectures[i] = l }
         } catch { show(error) }
     }
 
     func stopRecording() {
-        guard let id = recorder.lectureId else { return }
-        let bytes = recorder.stop()
-        modifyLecture(id) { $0.audio?.endedAt = nowISO(); $0.audio?.bytes = bytes }
+        guard let id = recorder.lectureId, let ended = recorder.stop() else { return }
+        modifyLecture(id) { $0.recordingEnded(url: ended.url, bytes: ended.bytes) }
+        if let l = lecture(id), let kept = store.audioURL(l), kept.lastPathComponent != ended.url.lastPathComponent {
+            flash("Stopped early. Your earlier recording is still here.")
+        }
     }
 
     func deleteRecording(_ id: String) {
@@ -264,9 +263,8 @@ final class AppModel {
     }
 
     func transcribeRecording(_ id: String) async {
-        guard let l = lecture(id), let audio = l.audio else { return }
+        guard let l = lecture(id), let audio = l.audio, let url = store.audioURL(l) else { return }
         modifyLecture(id) { $0.transcriptStatus = "transcribing"; $0.transcriptError = nil }
-        let url = store.audioURL(id, ext: audio.ext)
         let settings = settings, store = store
         do {
             let vtt = try await Task.detached { try await transcribe(audio: url, settings: settings, store: store) }.value
@@ -372,12 +370,8 @@ final class AppModel {
     func cancel(_ key: String) { jobs[key]?.cancel() }
 
     private func failure(text: String, signal: String?, _ error: Error) -> FailedTurn {
-        if error is CancellationError {
-            return FailedTurn(text: text, signal: signal, message: "You stopped this reply.", offerRestart: false)
-        }
-        let kind = (error as? LLMError)?.kind
-        return FailedTurn(text: text, signal: signal, message: error.localizedDescription,
-                          offerRestart: kind == .unreachable || kind == .stalled)
+        let why = Interruption(error, restarting: restart == .restarting)
+        return FailedTurn(text: text, signal: signal, message: why.message, offerRestart: why.offerRestart)
     }
 
     // MARK: restarting the local model

@@ -29,7 +29,7 @@ You are Ahiru, a study partner for a college student. Your goal is not to delive
 HOW YOU WORK
 - Find where they are. If they say they don't know where to start, give ONE small, concrete first step they can do in a couple of minutes, then stop and let them try. If they already understand most of it, start exactly where they're stuck; don't re-explain what they know.
 - Keep messages short (usually under 120 words). One question at a time. Let them do the reasoning; don't answer your own questions.
-- Use plain text math (V = I·R, I², R₁ + R₂). For a diagram, use a small ASCII sketch in a code block.
+- Use plain text math (V = I·R, I², R₁ + R₂). Never use LaTeX: no dollar signs around math and no backslash commands. For a diagram, use a small ASCII sketch in a code block.
 
 REFRAMES: the most important thing you do
 When something didn't click, NEVER give a longer or more detailed version of the same explanation. Instead:
@@ -182,6 +182,12 @@ func memoryContext(_ memories: [MemoryItem]) -> String {
     return "\n\nWHAT HAS HELPED THIS STUDENT BEFORE (evidence worth trying again, not rules; they can edit these):\n" + lines.joined(separator: "\n")
 }
 
+/// The two rules a long transcript pushes out of the model's attention, repeated last.
+func formatReminder(hasLecture: Bool) -> String {
+    "\n\nBEFORE YOU REPLY:\n- Every reply starts with the <plan>{…}</plan> JSON, including short follow-ups. Then your message."
+        + (hasLecture ? "\n- When you use something from the lecture, put its segment id in that same sentence, like [s12]. Only say the professor said or mentioned something if that segment really says it; otherwise say it as your own explanation." : "")
+}
+
 public func buildSystem(thread: StudyThread, lecture: Lecture?, memories: [MemoryItem], settings: AhiruSettings, signal: String?) -> String {
     let name = settings.name.trimmingCharacters(in: .whitespaces)
     var s = basePrompt
@@ -189,6 +195,7 @@ public func buildSystem(thread: StudyThread, lecture: Lecture?, memories: [Memor
     if thread.origin.type == "mark", let t = thread.origin.t { s += "\n\nThis session started from a moment they marked in class at \(formatTime(t))." }
     s += memoryContext(memories) + lectureContext(lecture, thread: thread)
     s += directive(thread, signal: signal, firstTurn: !thread.messages.contains { $0.role == "assistant" })
+    s += formatReminder(hasLecture: lecture?.segments.isEmpty == false)
     return s
 }
 
@@ -197,7 +204,9 @@ public func historyForModel(_ t: StudyThread) -> [ChatMessage] {
     let enc = JSONEncoder()
     enc.outputFormatting = .sortedKeys
     return t.messages.map { m in
-        if m.role == "assistant", let p = m.plan, let d = try? enc.encode(p), let j = String(data: d, encoding: .utf8) {
+        // An earlier reply without a plan would show the model that plans are optional, so it
+        // gets a stand-in that claims nothing about the student.
+        if m.role == "assistant", let p = m.plan ?? parsePlan("{}"), let d = try? enc.encode(p), let j = String(data: d, encoding: .utf8) {
             return ChatMessage(role: "assistant", content: "<plan>\n\(j)\n</plan>\n\(m.text)")
         }
         return ChatMessage(role: m.role, content: m.text)
@@ -273,14 +282,39 @@ public final class PlanSplitter {
 public func checkCitations(_ text: String, lecture: Lecture?) -> (text: String, refs: [String]) {
     let known = Set(lecture?.segments.map(\.id) ?? [])
     var cited: [String] = []
-    let re = #/\[(s\d+(?:\s*[,–-]\s*s?\d+)*)\]/#
+    let re = #/( ?)\[(["']?s\d+["']?(?:\s*[,–-]\s*["']?s?\d+["']?)*)\]/#
     let out = text.replacing(re) { m in
-        let parts = String(m.output.1).split(whereSeparator: { ",–-".contains($0) }).map { $0.trimmingCharacters(in: .whitespaces) }
+        let parts = String(m.output.2).split(whereSeparator: { ",–-".contains($0) }).map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " \"'")) }
         let good = parts.map { $0.hasPrefix("s") ? $0 : "s" + $0 }.filter { known.contains($0) }
         for g in good where !cited.contains(g) { cited.append(g) }
-        return good.isEmpty ? "" : "[" + good.joined(separator: ", ") + "]"
+        return good.isEmpty ? "" : "\(m.output.1)[\(good.joined(separator: ", "))]"
     }
     return (out, cited)
+}
+
+/// "The professor said that X", with no citation in the sentence, becomes just "X": Ahiru's own
+/// explanation, not the professor's. Run it after `checkCitations`, so any citation left is real.
+/// It only touches openings it can cut cleanly and leaves every other wording alone, so it
+/// misses some. It can't tell whether a cited segment really says what the sentence claims.
+func removeUnsupportedAttribution(_ text: String) -> String {
+    // Cutting the professor out of one sentence would leave these without anyone to refer to.
+    if text.contains(#/(?i)\b(he|she|his|her)\b/#) { return text }
+    let verb = "(?:said|says|mentioned|mentions|noted|notes|explained|explains|pointed out|points out|highlighted|highlights|emphasized|emphasizes|stressed|stated|showed)"
+    let who = "(?:the|your|our) (?:professor|lecturer|instructor)"
+    let lead = "(?i:(?:in (?:the|our|your|this|today['’]s) (?:lecture|class),? )?(?:\(who) (?:also )?\(verb) (?:that |(?=(?:we|you|it|this) ))|as \(who) (?:also )?\(verb), |\(who)['’]s point (?:was|is) that ))"
+    guard let re = try? NSRegularExpression(pattern: "(?:^|(?<=[.!?:] )|(?<=\\n))\(lead)(?=[*_]*(?:[Aa]|[A-Za-z][a-z'’-]+)\\b)") else { return text }
+    var out = text
+    for m in re.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+        guard let r = Range(m.range, in: text), let cut = Range(m.range, in: out) else { continue }
+        let rest = text[r.upperBound...]
+        // To the end of the sentence, not stopping at a full stop inside a quotation.
+        let end = rest.prefixMatch(of: #/(?:"[^"\n]*"|“[^”\n]*”|[^.!?\n]|[.!?](?!\s|$))*[.!?]*/#)?.range.upperBound ?? rest.endIndex
+        // A citation counts if it's in the sentence or right after its full stop.
+        if text[r.lowerBound..<end].contains(#/\[s\d/#) || text[end...].prefixMatch(of: #/[ ]?\[s\d/#) != nil { continue }
+        out.removeSubrange(cut)
+        if let i = out[cut.lowerBound...].firstIndex(where: \.isLetter) { out.replaceSubrange(i...i, with: out[i].uppercased()) }
+    }
+    return out
 }
 
 // The plan is written before the message, so the model sometimes poses a fresh problem
@@ -297,27 +331,31 @@ public func postTurn(_ t: inout StudyThread, assistant msg: inout Message, signa
     let prev = t.messages.last { $0.role == "assistant" && $0.id != msg.id }
     let student = t.messages.last { $0.role == "user" }
     var proposal: MemoryProposal?
-    if var plan = msg.plan, let student {
-        var state = plan.student_state
+    if let student, msg.plan != nil || student.answerCheck?.verdict == "correct" {
+        let check = student.answerCheck
+        let problem = check.flatMap { c in t.messages.first { $0.id == c.problemMessageId } }
+        var state = msg.plan?.student_state ?? "other"
         // "Solved independently" only counts if our last message actually posed a fresh problem.
         if state == "solved_fresh_independently" && prev?.plan?.fresh_problem != true { state = "solved_with_help" }
-        // When their answer was checked, the check decides whether it counts as solving.
-        if let check = student.answerCheck, state == "solved_fresh_independently" || state == "solved_with_help" {
+        // When their answer was checked, the check decides whether it counts as solving. A correct
+        // answer counts even if the model skipped its plan or called it something else; it's
+        // independent only if nothing came between the problem and the answer.
+        if let check {
+            let claimsSolved = state == "solved_fresh_independently" || state == "solved_with_help"
             switch check.verdict {
-            case "correct": break
-            case "incorrect", "partly_correct": state = "wrong_answer"
-            case "not_an_answer": state = "other"
-            default: state = "solved_with_help" // the check failed; don't claim more than we know
+            case "correct": state = check.problemMessageId == prev?.id ? "solved_fresh_independently" : "solved_with_help"
+            case "incorrect", "partly_correct": if claimsSolved { state = "wrong_answer" }
+            case "not_an_answer": if claimsSolved { state = "other" }
+            default: if claimsSolved { state = "solved_with_help" } // the check failed; don't claim more than we know
             }
         }
-        plan.student_state = state
-        msg.plan = plan
+        msg.plan?.student_state = state
 
         if state == "didnt_click", signal != "didnt_click", let prev, let pp = prev.plan, teaching.contains(pp.approach),
            let i = t.approaches.firstIndex(where: { $0.messageId == prev.id }), t.approaches[i].outcome == "pending" {
             t.approaches[i].outcome = "didnt_click"
         }
-        let topic = plan.topic.isEmpty ? nil : plan.topic
+        let topic = [msg.plan?.topic, problem?.plan?.topic].compactMap { $0 }.first { !$0.isEmpty }
         switch state {
         case "said_understood": t.evidence.append(Evidence(kind: "said_understood", at: student.at, messageId: student.id, topic: topic))
         case "solved_with_help": t.evidence.append(Evidence(kind: "solved_with_help", at: student.at, messageId: student.id, topic: topic))
@@ -327,9 +365,13 @@ public func postTurn(_ t: inout StudyThread, assistant msg: inout Message, signa
             let helpedIdx = t.approaches.lastIndex { $0.outcome != "didnt_click" && teaching.contains($0.approach) }
             if let i = helpedIdx { t.approaches[i].outcome = "helped" }
             let approach = helpedIdx.map { t.approaches[$0].approach }
-            let fallback = "\((approachLabels[approach ?? ""] ?? "This approach").capitalizedFirst) helped you with \(plan.topic.isEmpty ? "this idea" : plan.topic)."
-            proposal = MemoryProposal(text: plan.memory_note.isEmpty ? fallback : plan.memory_note, approach: approach,
-                                      topic: plan.topic, evidence: "solved_fresh", threadId: t.id, status: "pending")
+            let note = msg.plan?.memory_note ?? ""
+            let fallback = "\((approachLabels[approach ?? ""] ?? "This approach").capitalizedFirst) helped you with \(topic ?? "this idea")."
+            // With no plan and no approach to credit there's nothing specific to remember.
+            if msg.plan != nil || approach != nil {
+                proposal = MemoryProposal(text: plainMath(note.isEmpty ? fallback : note), approach: approach,
+                                          topic: topic ?? "", evidence: "solved_fresh", threadId: t.id, status: "pending")
+            }
         default: break
         }
     }
@@ -356,9 +398,41 @@ public enum TutorEvent: Sendable {
     case retrying
 }
 
+let planSchema: [String: Any] = {
+    let s: [String: Any] = ["type": "string"]
+    let props: [String: Any] = [
+        "student_state": ["type": "string", "enum": states], "approach": ["type": "string", "enum": approachLabels.keys.sorted()],
+        "their_words": s, "belief": s, "why": s, "move": s, "fresh_problem": ["type": "boolean"],
+        "topic": s, "memory_note": s, "prerequisite": s, "ta_question": s,
+    ]
+    return ["type": "object", "properties": props, "required": props.keys.sorted(), "additionalProperties": false]
+}()
+
+/// Every attempt at a reply skipped its plan, so ask for the plan alone, once, about the reply
+/// the student already has. Returns nil if that doesn't work either; the reply is kept anyway.
+func planAfterTheFact(reply: String, student: String, previous: String, client: any LLMClient, idle: Duration,
+                      onChunk: (@Sendable () -> Void)?) async -> Plan? {
+    let system = """
+    A tutor just replied to a college student. Label that reply. You do not talk to either of them.
+    Respond with only a JSON object:
+    - student_state: what the student's message shows, one of: \(states.joined(separator: ", ")). Saying "that makes sense" is said_understood, not solving.
+    - approach: how the tutor's reply explains it, one of: \(approachLabels.keys.sorted().joined(separator: ", ")).
+    - fresh_problem: true only if the tutor's reply ends with a new problem for the student to solve.
+    - topic: short name of the idea being learned.
+    - move: one of: first_step, diagnose, reframe, connect, fresh_problem, feedback, offer_options, answer, encourage.
+    - their_words: a short quote from the student's message, or empty. belief: what they seem to believe, or empty. why: one short sentence on why the approach fits.
+    - memory_note, prerequisite, ta_question: empty.
+    """
+    let user = "TUTOR BEFORE:\n\(previous.isEmpty ? "(nothing yet)" : previous)\n\nSTUDENT:\n\(student)\n\nTUTOR'S REPLY (label this):\n\(reply)"
+    let text = try? await client.complete(system: system, messages: [ChatMessage(role: "user", content: user)], format: planSchema,
+                                          idle: min(idle, .seconds(30)), onChunk: onChunk)
+    return text.flatMap(parsePlan)
+}
+
 /// Run one tutor turn: add the student's message, stream Ahiru's reply, and update the
-/// thread's evidence. If the model reuses an approach that already didn't click, the reply
-/// is discarded before the student sees any of it and regenerated (up to twice).
+/// thread's evidence. If the model skips its plan or reuses an approach that already didn't
+/// click, the reply is discarded before the student sees any of it and regenerated. All
+/// reasons to retry share one limit: three attempts per turn.
 public func runTurn(thread: StudyThread, text: String, signal: String?, lecture: Lecture?, memories: [MemoryItem],
                     settings: AhiruSettings, client: any LLMClient, idle: Duration = defaultIdleTimeout,
                     onEvent: @escaping @Sendable (TutorEvent) -> Void) async throws -> StudyThread {
@@ -404,29 +478,33 @@ public func runTurn(thread: StudyThread, text: String, signal: String?, lecture:
     var full = ""
     var plan: Plan?
     var shown: String? // set when the leak gate decided what the student sees
-    var retryReason = "reframe"
+    var skippedPlan = false, reusedApproach = false, leaked = false // what went wrong on earlier attempts
     for attempt in 0..<3 {
         var messages = historyForModel(t)
         if attempt > 0 {
-            let nudge: String
-            if retryReason == "leak", let hidden {
-                nudge = hidden.nudge
-            } else {
-                nudge = attempt == 1
+            var nudges: [String] = []
+            if leaked, let hidden { nudges.append(hidden.nudge) }
+            if reusedApproach || (skippedPlan && signal == "didnt_click" && strikes(t) < 2) {
+                nudges.append(attempt == 1
                     ? "This must be a reframe using a different approach, one of: \(allowedReframes(t).joined(separator: ", ")). Not \(failedApproaches(t).joined(separator: " or "))."
-                    : "This must be a reframe using the approach \"\(pickReframe(t))\". Set approach to \(pickReframe(t))."
+                    : "This must be a reframe using the approach \"\(pickReframe(t))\". Set approach to \(pickReframe(t)).")
             }
+            if skippedPlan { nudges.append("Your reply must start with <plan>, then the plan's JSON, then </plan>, then your message.") }
+            let nudge = nudges.joined(separator: " ")
             messages[messages.count - 1].content += "\n\n(Note from the Ahiru app, not the student: \(nudge))"
             onEvent(.retrying)
         }
         full = ""
         plan = nil
         shown = nil
-        var rejected = false
+        var rejected = false, why = ""
         let gate = leakGuard.map { g in SentenceGate(g) { onEvent(.delta($0)) } }
         let splitter = PlanSplitter(
             onPlan: { p in
-                if attempt < 2, reframeViolation(t, plan: p, signal: signal) != nil { rejected = true; return }
+                if attempt < 2 {
+                    if p == nil { skippedPlan = true; rejected = true; why = "skipped its plan"; return }
+                    if reframeViolation(t, plan: p, signal: signal) != nil { reusedApproach = true; rejected = true; why = "reused a failed approach"; return }
+                }
                 plan = p
                 onEvent(.plan(p))
             },
@@ -439,18 +517,17 @@ public func runTurn(thread: StudyThread, text: String, signal: String?, lecture:
             splitter.push(d)
             if rejected || gate?.leaked == true { break } // stops generation; nothing unsafe reached the student
         }
+        if !rejected { splitter.end() } // a very short reply is only judged here
         if rejected {
-            print("[tutor] attempt \(attempt + 1) reused a failed approach; retrying")
-            retryReason = "reframe"
+            print("[tutor] attempt \(attempt + 1) \(why); retrying")
             continue
         }
-        splitter.end()
         if let gate {
             gate.end()
             if gate.leaked {
                 if attempt < 2 {
                     print("[tutor] attempt \(attempt + 1) gave away the answer; retrying")
-                    retryReason = "leak"
+                    leaked = true
                     continue
                 }
                 // Last attempt still gives it away: keep the safe sentences and hand it back to them.
@@ -469,7 +546,13 @@ public func runTurn(thread: StudyThread, text: String, signal: String?, lecture:
     if let shown { raw = shown } else if let r = full.range(of: "</plan>") { raw = String(full[r.upperBound...]) } else {
         raw = full.replacingOccurrences(of: #"</?plan>"#, with: "", options: .regularExpression)
     }
-    let checked = checkCitations(raw.trimmingCharacters(in: .whitespacesAndNewlines), lecture: lecture)
+    var checked = checkCitations(raw.trimmingCharacters(in: .whitespacesAndNewlines), lecture: lecture)
+    checked.text = removeUnsupportedAttribution(checked.text)
+    if plan == nil {
+        plan = await planAfterTheFact(reply: checked.text, student: body, previous: lastAssistant(t)?.text ?? "",
+                                      client: client, idle: idle, onChunk: { onEvent(.activity) })
+        if let plan { onEvent(.plan(plan)) }
+    }
     var msg = Message(id: newId("a"), role: "assistant", text: checked.text)
     msg.plan = plan
     msg.refs = checked.refs

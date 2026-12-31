@@ -106,8 +106,8 @@ struct LectureQuote: View {
     }
 }
 
-/// Minimal, safe markdown: **bold**, *italic*, `code`, ```blocks```, and [s12] lecture
-/// citations rendered as links that call `onCite`.
+/// Minimal, safe markdown: **bold**, *italic*, `code`, ```blocks```, LaTeX math as plain text,
+/// and [s12] lecture citations rendered as links that call `onCite`.
 struct MarkdownText: View {
     let text: String
     var onCite: (String) -> Void = { _ in }
@@ -116,7 +116,7 @@ struct MarkdownText: View {
 
     private var blocks: [Block] {
         var out: [Block] = []
-        let parts = text.components(separatedBy: "```")
+        let parts = plainMath(text).components(separatedBy: "```")
         for (i, p) in parts.enumerated() {
             if i % 2 == 1 {
                 // Drop an optional language tag on the first line.

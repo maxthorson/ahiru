@@ -42,7 +42,7 @@ Your data goes in `~/Ahiru/`. To test with a throwaway folder instead, launch wi
 | Studying | Starts from a mark, a key idea, a saved question, or plain homework. **Reframes are enforced in code**: after "didn't click", a plan that reuses a failed approach is thrown out before you see it and regenerated. After two misses, Ahiru offers a prerequisite (opened as a side trip), a break (your place is saved), or a drafted TA question. Rabbit holes open as side trips with **← Return to where you were**. |
 | Evidence | "Makes sense" counts as *said it made sense*. An answer only counts as *solved on your own* if Ahiru's previous message actually posed a fresh problem; the code checks this instead of trusting the model. |
 | Memory | Offered only after you solve a fresh problem on your own, and saved only when you click. Edit, turn off, or delete any memory, or add your own. Only memories that are switched on go into the prompt. |
-| Provenance | Lecture citations in chat open the exact transcript text. Citations to segments that don't exist are removed. Every message shows which model wrote it. |
+| Provenance | Lecture citations in chat open the exact transcript text. Citations to segments that don't exist are removed, and most "the professor said that…" claims with no citation lose the attribution. Every message shows which model wrote it. |
 | Control | Everything is plain JSON plus audio in `~/Ahiru` (Settings → Show in Finder). You can delete a recording or a whole class from its page. Nothing leaves your Mac. |
 
 ## What's simulated or not built yet

@@ -6,7 +6,7 @@ import AhiruCore
 import Observation
 
 @MainActor @Observable
-final class Recorder {
+final class Recorder: AudioCapture {
     private(set) var isRecording = false
     private(set) var lectureId: String?
     private(set) var startedAt: Date?
@@ -33,9 +33,38 @@ final class Recorder {
         isRecording = true
     }
 
-    /// Stops and returns the file size in bytes.
+    /// Waits until the microphone is really delivering audio, then returns when that began.
+    /// Opening a microphone can take seconds, and the recording has nothing in it until then.
+    /// `.silent` means no audio arrived within 10 seconds.
+    func audioArrival() async -> AudioArrival {
+        guard let r = recorder else { return .stopped }
+        for _ in 0..<500 {
+            guard recorder === r else { return .stopped }
+            let recorded = r.currentTime
+            if recorded > 0 {
+                let began = Date(timeIntervalSinceNow: -recorded)
+                startedAt = began
+                return .began(began)
+            }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return .silent
+    }
+
+    func keepsRecording(for seconds: TimeInterval) async -> Bool {
+        guard let r = recorder else { return false }
+        while r.currentTime < seconds {
+            try? await Task.sleep(for: .milliseconds(20))
+            guard recorder === r else { return false }
+        }
+        return true
+    }
+
+    func cancel() { stop() }
+
+    /// Stops and returns the file and its size in bytes.
     @discardableResult
-    func stop() -> Int? {
+    func stop() -> (url: URL, bytes: Int?)? {
         guard let r = recorder else { return nil }
         r.stop()
         let size = (try? FileManager.default.attributesOfItem(atPath: r.url.path)[.size] as? Int) ?? nil
@@ -43,6 +72,6 @@ final class Recorder {
         isRecording = false
         lectureId = nil
         startedAt = nil
-        return size
+        return (r.url, size)
     }
 }

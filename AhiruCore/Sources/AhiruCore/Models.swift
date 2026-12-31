@@ -62,14 +62,20 @@ public struct Review: Codable, Hashable, Sendable {
 
 public struct AudioInfo: Codable, Hashable, Sendable {
     public var ext: String
+    /// The file's name in the audio folder. Older recordings don't have one: they're "<class id>.<ext>".
+    public var file: String?
     /// Seconds after "Start class" when the recording began (aligns transcript to marks).
     public var startOffset: Double
     public var bytes: Int?
     public var startedAt: String?
     public var endedAt: String?
-    public init(ext: String, startOffset: Double, startedAt: String = nowISO()) {
-        self.ext = ext; self.startOffset = startOffset; self.startedAt = startedAt
+    public init(ext: String, file: String? = nil, startOffset: Double, startedAt: String = nowISO()) {
+        self.ext = ext; self.file = file; self.startOffset = startOffset; self.startedAt = startedAt
     }
+}
+
+extension AudioInfo {
+    func fileName(_ lectureId: String) -> String { file ?? "\(lectureId).\(ext)" }
 }
 
 public struct TranscriptInfo: Codable, Hashable, Sendable {
@@ -317,8 +323,27 @@ nonisolated(unsafe) private let isoFormatter: ISO8601DateFormatter = {
     f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
     return f
 }()
-public func nowISO() -> String { isoFormatter.string(from: Date()) }
+public func nowISO() -> String { isoString(Date()) }
+public func isoString(_ d: Date) -> String { isoFormatter.string(from: d) }
 public func parseISO(_ s: String?) -> Date? {
     guard let s else { return nil }
     return isoFormatter.date(from: s) ?? ISO8601DateFormatter().date(from: s)
+}
+
+extension Lecture {
+    /// Where a recording sits on the class clock: seconds from "Start class" to the first audio.
+    /// 0 when there's no class running to line up with.
+    public func recordingOffset(audioStartedAt: Date) -> Double {
+        guard isCapturing, let began = parseISO(capture?.startedAt) else { return 0 }
+        return max(0, audioStartedAt.timeIntervalSince(began))
+    }
+
+    /// The student's first message when they choose to study a moment they marked. The segment
+    /// id becomes a link to that part of the lecture.
+    public func studyMessage(for mark: Mark) -> String {
+        let what = mark.kind == .lost ? "I got lost" : "I had a question"
+        let note = mark.text.isEmpty ? "." : ": “\(mark.text)”."
+        let link = segment(at: mark.t).map { " Here’s that moment: [\($0.id)]" } ?? ""
+        return "At \(formatTime(mark.t)) in lecture \(what)\(note)\(link)"
+    }
 }

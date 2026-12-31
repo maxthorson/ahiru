@@ -8,38 +8,57 @@ import SwiftUI
 struct ModelWaitBanner: View {
     @Environment(AppModel.self) private var app
     let job: String
+    /// Called when the banner changes (say, from "taking longer" to "seems stuck"), so the
+    /// screen can bring it into view.
+    var onChange: (ModelWait) -> Void = { _ in }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let quiet = context.date.timeIntervalSince(app.lastActivity[job] ?? context.date)
-            if app.restart == .restarting {
-                restartingRow
-            } else if quiet >= StallTiming.offerRestart {
-                VStack(alignment: .leading, spacing: 6) {
-                    Label("The local model seems stuck.", systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
-                    Text("Restarting Ollama usually fixes it. Ahiru will try again with the same message. Nothing you wrote is lost.")
-                        .font(.caption).foregroundStyle(.secondary)
-                    HStack {
-                        Button("Restart Ollama") { app.restartOllama() }.buttonStyle(.borderedProminent)
-                        Button("Stop") { app.cancel(job) }
-                    }
-                }
-                .padding(10)
-                .tintedSurface(.orange, radius: Radius.small)
-            } else if quiet >= StallTiming.slow {
-                HStack(spacing: 8) {
-                    Text("Taking longer than usual…").font(.caption).foregroundStyle(.secondary)
-                    Button("Stop") { app.cancel(job) }.buttonStyle(.link).font(.caption)
-                }
-            }
+            let phase = ModelWait.phase(quiet: quiet, restarting: app.restart == .restarting)
+            // A stack, not a Group: onChange has to stay attached while its contents change.
+            VStack(alignment: .leading, spacing: 0) { content(phase) }
+                .onChange(of: phase) { onChange(phase) }
         }
     }
 
-    private var restartingRow: some View {
+    @ViewBuilder
+    private func content(_ phase: ModelWait) -> some View {
+        switch phase {
+        case .working:
+            EmptyView()
+        case .slow:
+            HStack(spacing: 8) {
+                Text("Taking longer than usual…").font(.caption).foregroundStyle(.secondary)
+                Button("Stop") { app.cancel(job) }.buttonStyle(.link).font(.caption)
+            }
+        case .stuck:
+            VStack(alignment: .leading, spacing: 6) {
+                Label {
+                    Text("The local model seems stuck.")
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                }
+                Text("Restarting Ollama usually fixes it. Ahiru will try again with the same message. Nothing you wrote is lost.")
+                    .font(.caption).foregroundStyle(.secondary)
+                HStack {
+                    Button("Restart Ollama") { app.restartOllama() }.buttonStyle(.borderedProminent)
+                    Button("Stop") { app.cancel(job) }
+                }
+            }
+            .padding(10)
+            .tintedSurface(.orange, radius: Radius.small)
+        case .restarting:
+            RestartingRow()
+        }
+    }
+}
+
+struct RestartingRow: View {
+    var body: some View {
         HStack(spacing: 8) {
             ProgressView().controlSize(.small)
-            Text("Restarting Ollama…").font(.caption).foregroundStyle(.secondary)
+            Text("Restarting Ollama… Ahiru will try again when it’s ready.").font(.caption).foregroundStyle(.secondary)
         }
     }
 }
@@ -52,31 +71,46 @@ struct ModelFailureCard: View {
     var edit: (() -> Void)? = nil
 
     var body: some View {
+        // A restart retries this by itself, so there's nothing to decide until it's done.
+        let restarting = failure.offerRestart && app.restart == .restarting
         VStack(alignment: .leading, spacing: 8) {
-            Label(failure.message, systemImage: failure.offerRestart ? "exclamationmark.triangle.fill" : "stop.circle")
-                .foregroundStyle(failure.offerRestart ? .orange : .secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            if case .failed(let why) = app.restart {
-                Text("Restart didn’t work: \(why)").font(.caption).foregroundStyle(.red)
-            }
-            HStack {
-                if failure.offerRestart {
-                    Button("Restart Ollama and try again") { app.restartOllama() }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(app.restart == .restarting)
-                    Button("Try again", action: retry)
-                } else {
-                    Button("Try again", action: retry).buttonStyle(.borderedProminent)
+            if restarting {
+                RestartingRow()
+            } else {
+                Label {
+                    Text(failure.message).foregroundStyle(failure.offerRestart ? .primary : .secondary)
+                } icon: {
+                    Image(systemName: failure.offerRestart ? "exclamationmark.triangle.fill" : "stop.circle")
+                        .foregroundStyle(failure.offerRestart ? .orange : .secondary)
                 }
-                if let edit { Button("Edit message", action: edit).buttonStyle(.link) }
-                if app.restart == .restarting {
-                    ProgressView().controlSize(.small)
-                    Text("Restarting Ollama…").font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                if case .failed(let why) = app.restart {
+                    Text("Restart didn’t work: \(why)").font(.caption).foregroundStyle(.red)
+                }
+                // One row when it fits, otherwise two, so no label is ever cut off.
+                ViewThatFits(in: .horizontal) {
+                    HStack { mainButton; otherButtons }
+                    VStack(alignment: .leading, spacing: 8) { mainButton; HStack { otherButtons } }
                 }
             }
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .tintedSurface(failure.offerRestart ? .orange : .gray, radius: Radius.small)
+        .tintedSurface(failure.offerRestart && !restarting ? .orange : .gray, radius: Radius.small)
+    }
+
+    @ViewBuilder
+    private var mainButton: some View {
+        if failure.offerRestart {
+            Button("Restart Ollama and try again") { app.restartOllama() }.buttonStyle(.borderedProminent).fixedSize()
+        } else {
+            Button("Try again", action: retry).buttonStyle(.borderedProminent).fixedSize()
+        }
+    }
+
+    @ViewBuilder
+    private var otherButtons: some View {
+        if failure.offerRestart { Button("Try again", action: retry).fixedSize() }
+        if let edit { Button("Edit message", action: edit).buttonStyle(.link).fixedSize() }
     }
 }
