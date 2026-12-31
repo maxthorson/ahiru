@@ -102,7 +102,7 @@ struct ProminentButtonStyle: PrimitiveButtonStyle {
         var body: some View {
             // The color has to be on the label itself: macOS ignores one set outside the button.
             Button(role: configuration.role, action: configuration.trigger) {
-                configuration.label.foregroundStyle(isEnabled ? label : Brand.inkSecondary)
+                configuration.label.foregroundStyle(label.opacity(isEnabled ? 1 : 0.8))
             }
             .buttonStyle(.borderedProminent)
             .tint(fill)

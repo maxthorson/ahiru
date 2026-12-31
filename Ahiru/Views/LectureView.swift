@@ -298,7 +298,7 @@ struct LectureView: View {
             Text("This class lives in your Ahiru folder on this Mac.").font(.caption).foregroundStyle(Brand.inkSecondary)
             HStack {
                 if l.audio != nil { Button("Delete recording…") { confirmDeleteAudio = true } }
-                Button("Delete this class…", role: .destructive) { confirmDelete = true }
+                Button(role: .destructive) { confirmDelete = true } label: { Text("Delete this class…").foregroundStyle(Brand.destructive) }
             }
         }
         .confirmationDialog("Delete this recording?", isPresented: $confirmDeleteAudio) {

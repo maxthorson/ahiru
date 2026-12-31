@@ -121,6 +121,8 @@ struct CaptureView: View {
             .padding(24)
             .animation(Motion.standard(reduceMotion: reduceMotion), value: pendingMark?.id)
             .navigationTitle("In class")
+            // Nothing scrolls under the toolbar here, so it needs no background of its own.
+            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             .onAppear {
                 notes = l.notes
                 DispatchQueue.main.async { loaded = true; focus = .notes }

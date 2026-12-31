@@ -57,7 +57,7 @@ struct MemoryRow: View {
                 .font(.body)
                 .onSubmit { app.updateMemory(item.id, text: text) }
                 .accessibilityLabel("Memory text")
-                .opacity(item.enabled ? 1 : 0.55) // fade the memory, not the switch that turns it back on
+                .opacity(item.enabled ? 1 : 0.75) // fade the memory, not the switch that turns it back on
             HStack {
                 Tag(text: item.evidence == "solved_fresh" ? "You solved a fresh problem after this" : "You wrote this",
                     color: item.evidence == "solved_fresh" ? Brand.you : Brand.inkSecondary)
@@ -68,7 +68,7 @@ struct MemoryRow: View {
                 Spacer()
             }
             .lineLimit(1)
-            .opacity(item.enabled ? 1 : 0.55)
+            .opacity(item.enabled ? 1 : 0.75)
             HStack {
                 Toggle("Ahiru uses this", isOn: Binding(get: { item.enabled }, set: { app.updateMemory(item.id, enabled: $0) }))
                     .toggleStyle(.switch).controlSize(.small).font(.caption)
