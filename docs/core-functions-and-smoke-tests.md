@@ -28,7 +28,7 @@ Layer L: live scenarios against Ollama (`Sources/ahiru-smoke/main.swift`). They 
 
 ### What exists now (updated 2026-12-31)
 
-- **U (fake model), 50 tests, all passing:** 1.4, 1.5 (five tests), 1.6, 1.7 (five), 2.2 (two), 2.3, 2.4, 2.5, 2.7 (six), 3.3 (two), 3.4, 4.2 (two), 4.8 (two), 5.2 (four, including 5.7 and 5.8), 5.4 (four), 6.1, 7.1, 7.4, 8.1 (four, including a review stall), 9.4 (three), 10.1 (two). The ones that came out of the first real lecture (2026-12-31) are in `RealLectureFixTests.swift`. Older rule tests still cover 2.1, 4.1, 4.3, 5.1, 5.3, 5.5, 6.1, 7.1, 8.4.
+- **U (fake model), 61 tests, all passing:** 1.4, 1.5 (five tests), 1.6, 1.7 (five), 2.2 (two), 2.3, 2.4, 2.5, 2.7 (six), 3.3 (two), 3.4, 4.2 (two), 4.8 (two), 5.2 (four, including 5.7 and 5.8), 5.4 (four), 6.1, 7.1, 7.4, 8.1 (four, including a review stall), 9.4 (three), 10.1 (two), 10.5 (eleven, in `RecordingTests.swift`). The ones that came out of the first real lecture (2026-12-31) are in `RealLectureFixTests.swift`. Older rule tests still cover 2.1, 4.1, 4.3, 5.1, 5.3, 5.5, 6.1, 7.1, 8.4.
 - **L (live), 14 scenarios:** 3.1, 3.2, 4.x (4.4 through 4.6), 4.7, 5.1, 5.2 (with 7.2), 5.4, 5.4b, 6.1, 7.5, 8.1, 8.6, 9.1, 9.4. Every reply is also checked for 9.2 banned phrases. The report includes 2.6 plan readability and 11.1 / 11.2 timings.
 - **App (built, needs a walkthrough):**
   - **1.5 / 1.7:** after 30 s of silence, "Taking longer than usual… Stop." After 150 s, a **Restart Ollama** button that restarts the Ollama app or `ollama serve` and retries the interrupted turns and reviews.
@@ -188,6 +188,7 @@ Each reply is a hidden `<plan>` followed by the message. The rules in code depen
 | 10.2 | whisper or the model is missing | U | A clear message with the fix. The recording is kept. |
 | 10.3 | The app quits mid-transcription | U ✓ | On relaunch it shows "press Transcribe again," not a stuck spinner. |
 | 10.4 | A real mic recording | A | The first record asks for mic permission, the indicator shows, stop works, and the audio transcribes. Tried on a real Mac on 2026-12-31. |
+| 10.5 | Recording a class again | U ✓ + A | The recording you already have stays, with its details and transcript, until the new one is really getting audio. A refused permission, a failed start, an early Stop, or the app quitting never loses it. If no sound arrives within 10 seconds, it says so instead of saving an empty recording. |
 
 ## 11. Speed budget on your M5 Pro
 

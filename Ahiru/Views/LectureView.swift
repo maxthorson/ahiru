@@ -289,7 +289,7 @@ struct LectureView: View {
 
     private func play(from s: Segment, _ l: Lecture) {
         guard let a = l.audio, canPlay(l), let start = s.start else { return }
-        if player == nil { player = try? AVAudioPlayer(contentsOf: app.store.audioURL(l.id, ext: a.ext)) }
+        if player == nil, let url = app.store.audioURL(l) { player = try? AVAudioPlayer(contentsOf: url) }
         guard let player else { return }
         player.currentTime = max(0, start - a.startOffset)
         player.play()
