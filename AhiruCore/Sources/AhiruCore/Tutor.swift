@@ -182,6 +182,12 @@ func memoryContext(_ memories: [MemoryItem]) -> String {
     return "\n\nWHAT HAS HELPED THIS STUDENT BEFORE (evidence worth trying again, not rules; they can edit these):\n" + lines.joined(separator: "\n")
 }
 
+/// The two rules a long transcript pushes out of the model's attention, repeated last.
+func formatReminder(hasLecture: Bool) -> String {
+    "\n\nBEFORE YOU REPLY:\n- Every reply starts with the <plan>{…}</plan> JSON, including short follow-ups. Then your message."
+        + (hasLecture ? "\n- When you use something from the lecture, put its segment id in that same sentence, like [s12]. Only say the professor said or mentioned something if that segment really says it; otherwise say it as your own explanation." : "")
+}
+
 public func buildSystem(thread: StudyThread, lecture: Lecture?, memories: [MemoryItem], settings: AhiruSettings, signal: String?) -> String {
     let name = settings.name.trimmingCharacters(in: .whitespaces)
     var s = basePrompt
@@ -189,6 +195,7 @@ public func buildSystem(thread: StudyThread, lecture: Lecture?, memories: [Memor
     if thread.origin.type == "mark", let t = thread.origin.t { s += "\n\nThis session started from a moment they marked in class at \(formatTime(t))." }
     s += memoryContext(memories) + lectureContext(lecture, thread: thread)
     s += directive(thread, signal: signal, firstTurn: !thread.messages.contains { $0.role == "assistant" })
+    s += formatReminder(hasLecture: lecture?.segments.isEmpty == false)
     return s
 }
 
