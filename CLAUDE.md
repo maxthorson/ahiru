@@ -13,6 +13,14 @@ Ahiru is a native SwiftUI study partner for macOS (iPad later). See README.md fo
 
 Every UI change follows Apple's design principles from the `apple-design` skill (`~/.claude/skills/apple-design/SKILL.md`). Load it before UI work. The skill is written for the web. The rules below are the SwiftUI version, and they are what you check UI changes against.
 
+### Brand: the duck
+The source art is in `docs/brand` (the duck, and the duck with the wordmark). The look comes from it: a cream page, duck-white cards, cocoa-brown text, and one bill-orange accent.
+- **Colors come from `Brand` in `Design.swift`**, backed by `Assets.xcassets`, where each has light, dark, and Increase Contrast versions. Never write a color value in a view.
+- **Bill orange is for fills only:** the one main action on a screen (`.buttonStyle(.prominent)`), the student's own messages, and soft tints. Text on it is `Brand.onBill`. Orange text uses `Brand.link`, which is dark enough to read.
+- **Every window's content and every sheet gets `.brandPage()`**, which sets the cream background and makes `.primary` and `.secondary` brown.
+- **Titles use `.brandTitle(…)`** (the system serif, echoing the wordmark). Everything else stays in the system sans.
+- **The duck is quiet.** It sits on the Home card, beside Ahiru's name in a session, and in an empty screen. It never moves, talks, reacts, or shows feelings.
+
 The feeling Ahiru should give is **calm, patient, and confident**. Delight comes from getting the basics right. No confetti, streaks, guilt, or simulated attachment (that's from the product brief too).
 
 ### Motion
@@ -20,7 +28,7 @@ The feeling Ahiru should give is **calm, patient, and confident**. Delight comes
 - **Shared values live in one place:** `Ahiru/Views/Design.swift`. Add new tokens there instead of one-off values.
   - Motion: `Motion.standard(reduceMotion:)` for appear/disappear/change, `Motion.travel(reduceMotion:)` for scrolling or moving somewhere, `Motion.press` for press feedback, `.transition(.arrive(from:reduceMotion:))` for things that slide in.
   - Surfaces: `Card` / `.plainSurface()` for neutral containers, `.tintedSurface(color)` for tinted ones (never `color.opacity(…)` backgrounds by hand), `.floatingSurface(in:)` for toasts. These handle Increase Contrast.
-  - Shape: `Radius.small` (quotes, inputs, highlights) and `Radius.card` (cards, bubbles).
+  - Shape: `.inputSurface()` for anything you type in, `Radius.small` (quotes, highlights) and `Radius.card` (cards, bubbles).
   - Rows that act as one button use `RowButtonStyle` (hover and press feedback).
 - **Keep it interruptible.** Never disable controls or ignore input while something animates. Don't sequence animations with `DispatchQueue.asyncAfter` or `Task.sleep`. Let SwiftUI springs retarget from where things currently are.
 - **Keep paths consistent.** Things leave the way they came in, using the same edge for `.transition(.move(edge:))` in both directions. Popovers and menus attach to the control that opened them. A side trip opens from where you were, and **← Return** takes you back to that same place.
@@ -51,7 +59,7 @@ The feeling Ahiru should give is **calm, patient, and confident**. Delight comes
 ### Typography and color
 - **Use the system font with semantic text styles** (`.title2`, `.headline`, `.body`, `.callout`, `.caption`). Don't use fixed `.system(size:)` unless there's a stated reason. A big display number may use a fixed size, but it must scale with `@ScaledMetric`. Note: on the Mac these styles are fixed sizes (macOS doesn't apply Dynamic Type to SwiftUI apps, and setting `dynamicTypeSize` has no visible effect there). They exist so the iPad version scales. Real text-size control on the Mac would need an in-app setting.
 - **Build hierarchy from weight, size, and spacing together.** Don't hand-tune `.tracking` (the system font already adjusts tracking by size). Use `.monospacedDigit()` for clocks and times.
-- **Use semantic colors only** (`.primary`, `.secondary`, `.tint`, `Color(nsColor:)` system colors), so light and dark mode both work. No hardcoded RGB.
+- **Use semantic colors only** (`.primary`, `.secondary`, `Brand` colors, and system red for recording, errors, and deleting), so light and dark mode both work. No hardcoded RGB in views.
 - **Don't use colored body text on pale backgrounds.** Pure orange or green text is unreadable in light mode. Chips mix their color toward `.primary`. Elsewhere, color the number or icon and keep the words `.primary`.
 
 ### Accessibility (required, not optional)
